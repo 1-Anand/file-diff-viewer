@@ -23,6 +23,7 @@
           <span class="dot" aria-hidden="true"></span>
           100% Local &bull; Zero Network
         </span>
+        <button type="button" id="shortcuts-btn" class="btn btn-ghost" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">? Shortcuts</button>
         <button type="button" id="theme-toggle" class="btn btn-ghost" title="Toggle light/dark theme" aria-label="Toggle theme">
           Dark Mode
         </button>
@@ -222,6 +223,24 @@
       &bull; <a href="https://github.com/1-Anand/file-diff-viewer" rel="noopener noreferrer" target="_blank">Source on GitHub</a>
     </p>
   </footer>
+
+  <div id="shortcuts-modal" class="modal-backdrop hidden" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+    <div class="modal-card card">
+      <div class="modal-header">
+        <h2 id="shortcuts-title">Keyboard Shortcuts</h2>
+        <button type="button" id="shortcuts-close" class="btn btn-sm btn-ghost" aria-label="Close shortcuts dialog">✕</button>
+      </div>
+      <div class="modal-body">
+        <div class="shortcut-row"><span>Run comparison</span><span><kbd>Ctrl</kbd>+<kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>Next change hunk</span><span><kbd>j</kbd> / <kbd>n</kbd></span></div>
+        <div class="shortcut-row"><span>Previous change hunk</span><span><kbd>k</kbd> / <kbd>p</kbd></span></div>
+        <div class="shortcut-row"><span>Next search match</span><span><kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>Previous search match</span><span><kbd>Shift</kbd>+<kbd>Enter</kbd></span></div>
+        <div class="shortcut-row"><span>Open shortcuts help</span><span><kbd>?</kbd></span></div>
+        <div class="shortcut-row"><span>Close dialog</span><span><kbd>Esc</kbd></span></div>
+      </div>
+    </div>
+  </div>
 
   <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 

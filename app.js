@@ -32,6 +32,9 @@
   const clearBtn = $('clear-btn');
   const sampleBtn = $('sample-btn');
   const themeToggle = $('theme-toggle');
+  const shortcutsBtn = $('shortcuts-btn');
+  const shortcutsModal = $('shortcuts-modal');
+  const shortcutsClose = $('shortcuts-close');
 
   const viewSplitBtn = $('view-split');
   const viewUnifiedBtn = $('view-unified');
@@ -1047,12 +1050,34 @@
   diffLeft.addEventListener('scroll', () => syncScroll(diffLeft, diffRight));
   diffRight.addEventListener('scroll', () => syncScroll(diffRight, diffLeft));
 
+  function setModalOpen(open) {
+    shortcutsModal.classList.toggle('hidden', !open);
+  }
+
+  shortcutsBtn.addEventListener('click', () => setModalOpen(true));
+  shortcutsClose.addEventListener('click', () => setModalOpen(false));
+  shortcutsModal.addEventListener('click', (e) => {
+    if (e.target === shortcutsModal) setModalOpen(false);
+  });
+
   // Keyboard shortcuts
   document.addEventListener('keydown', (e) => {
-    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isResultVisible) {
+    const tag = document.activeElement ? document.activeElement.tagName : '';
+    const typing = tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
+
+    if (e.key === 'Escape' && !shortcutsModal.classList.contains('hidden')) {
+      setModalOpen(false);
+      return;
+    }
+    if (e.key === '?' && !typing) {
+      e.preventDefault();
+      setModalOpen(shortcutsModal.classList.contains('hidden'));
+      return;
+    }
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isResultVisible && viewMode !== 'patch') {
       e.preventDefault();
       showDiff();
-    } else if (isResultVisible && document.activeElement.tagName !== 'INPUT') {
+    } else if (isResultVisible && !typing) {
       if (e.key === 'j' || e.key === 'n') jumpToHunk(1);
       if (e.key === 'k' || e.key === 'p') jumpToHunk(-1);
     }
