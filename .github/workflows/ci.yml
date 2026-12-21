@@ -1,0 +1,35 @@
+name: Static Security & Syntax Check
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Check JavaScript syntax
+        run: node --check app.js
+
+      - name: Verify strict CSP and zero external CDNs
+        run: |
+          grep -q "connect-src 'none'" index.html
+          grep -q "script-src 'self'" index.html
+          grep -q "style-src 'self'" index.html
+          ! grep -En "<(script|link)[^>]+https?://" index.html
+
+      - name: Block unsafe DOM / network APIs in app.js
+        run: |
+          ! grep -En "\.(innerHTML|outerHTML)\s*=|document\.write\(|eval\(|new Function\(|localStorage|sessionStorage|document\.cookie|fetch\(|XMLHttpRequest|sendBeacon" app.js
+
+      - name: Verify vendored jsdiff integrity
+        run: |
+          echo "c9bd9f7442db093c796b51b62ae199b619c158fd761a4ca9ac85da58a8024b8c  vendor/diff.min.js" | sha256sum -c -
