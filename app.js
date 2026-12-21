@@ -55,6 +55,8 @@
   const syncScrollToggle = $('sync-scroll-toggle');
   const diffSearch = $('diff-search');
   const searchCount = $('search-count');
+  const searchPrevBtn = $('search-prev-btn');
+  const searchNextBtn = $('search-next-btn');
 
   const diffLeft = $('diff-left');
   const diffRight = $('diff-right');
@@ -88,6 +90,8 @@
   let lastReportData = null;
   let hunkAnchors = [];
   let activeHunkIdx = -1;
+  let searchHits = [];
+  let activeSearchIdx = -1;
 
   // --- Utilities ---
 
@@ -647,24 +651,45 @@
   function applySearchHighlight() {
     const query = diffSearch.value.trim().toLowerCase();
     const rows = document.querySelectorAll('.diff-row');
-    let hits = 0;
-    let firstHit = null;
+    searchHits = [];
+    activeSearchIdx = -1;
 
     rows.forEach((row) => {
-      row.classList.remove('row-search-hit');
+      row.classList.remove('row-search-hit', 'row-search-current');
       if (!query) return;
       const code = row.querySelector('.line-code');
       if (code && code.textContent.toLowerCase().includes(query)) {
         row.classList.add('row-search-hit');
-        hits++;
-        if (!firstHit) firstHit = row;
+        searchHits.push(row);
       }
     });
 
-    searchCount.textContent = query ? `${hits} match${hits === 1 ? '' : 'es'}` : '';
-    if (firstHit) {
-      firstHit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    searchPrevBtn.disabled = searchHits.length === 0;
+    searchNextBtn.disabled = searchHits.length === 0;
+
+    if (!query) {
+      searchCount.textContent = '';
+      return;
     }
+    if (searchHits.length > 0) {
+      stepSearchMatch(1);
+    } else {
+      searchCount.textContent = '0 matches';
+    }
+  }
+
+  function stepSearchMatch(delta) {
+    if (!searchHits.length) return;
+    if (activeSearchIdx >= 0 && searchHits[activeSearchIdx]) {
+      searchHits[activeSearchIdx].classList.remove('row-search-current');
+    }
+    activeSearchIdx = activeSearchIdx < 0
+      ? (delta > 0 ? 0 : searchHits.length - 1)
+      : (activeSearchIdx + delta + searchHits.length) % searchHits.length;
+    const target = searchHits[activeSearchIdx];
+    target.classList.add('row-search-current');
+    target.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    searchCount.textContent = `${activeSearchIdx + 1}/${searchHits.length}`;
   }
 
   function updateHunkNav() {
@@ -966,6 +991,14 @@
   });
 
   diffSearch.addEventListener('input', applySearchHighlight);
+  diffSearch.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') {
+      e.preventDefault();
+      stepSearchMatch(e.shiftKey ? -1 : 1);
+    }
+  });
+  searchPrevBtn.addEventListener('click', () => stepSearchMatch(-1));
+  searchNextBtn.addEventListener('click', () => stepSearchMatch(1));
 
   function applyTheme(theme) {
     document.documentElement.setAttribute('data-theme', theme);
