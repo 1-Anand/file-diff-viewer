@@ -564,6 +564,36 @@ kbd {
   border-radius: 3px;
 }
 
+.search-input {
+  width: 140px;
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 12px;
+  font-family: var(--sans);
+}
+
+.search-input:focus {
+  outline: 2px solid var(--accent);
+  outline-offset: 1px;
+}
+
+.wrap-lines .diff-row {
+  min-width: 0;
+}
+
+.wrap-lines .line-code {
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+
+.row-search-hit {
+  outline: 1px solid var(--hunk-ring);
+  outline-offset: -1px;
+}
+
 /* Footer */
 .footer {
   text-align: center;

@@ -38,7 +38,10 @@
   const optIgnoreWs = $('opt-ignore-ws');
   const optIgnoreCase = $('opt-ignore-case');
   const optCollapse = $('opt-collapse');
+  const optWrap = $('opt-wrap');
   const syncScrollToggle = $('sync-scroll-toggle');
+  const diffSearch = $('diff-search');
+  const searchCount = $('search-count');
 
   const diffLeft = $('diff-left');
   const diffRight = $('diff-right');
@@ -447,6 +450,30 @@
     }
 
     updateHunkNav();
+    applySearchHighlight();
+  }
+
+  function applySearchHighlight() {
+    const query = diffSearch.value.trim().toLowerCase();
+    const rows = document.querySelectorAll('.diff-row');
+    let hits = 0;
+    let firstHit = null;
+
+    rows.forEach((row) => {
+      row.classList.remove('row-search-hit');
+      if (!query) return;
+      const code = row.querySelector('.line-code');
+      if (code && code.textContent.toLowerCase().includes(query)) {
+        row.classList.add('row-search-hit');
+        hits++;
+        if (!firstHit) firstHit = row;
+      }
+    });
+
+    searchCount.textContent = query ? `${hits} match${hits === 1 ? '' : 'es'}` : '';
+    if (firstHit) {
+      firstHit.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    }
   }
 
   function updateHunkNav() {
@@ -620,6 +647,13 @@
   nextHunkBtn.addEventListener('click', () => jumpToHunk(1));
   copyPatchBtn.addEventListener('click', copyPatch);
   downloadPatchBtn.addEventListener('click', downloadPatch);
+
+  optWrap.addEventListener('change', () => {
+    splitView.classList.toggle('wrap-lines', optWrap.checked);
+    unifiedView.classList.toggle('wrap-lines', optWrap.checked);
+  });
+
+  diffSearch.addEventListener('input', applySearchHighlight);
 
   themeToggle.addEventListener('click', () => {
     const html = document.documentElement;

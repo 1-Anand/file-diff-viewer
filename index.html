@@ -118,9 +118,15 @@
           <button type="button" id="prev-hunk-btn" class="btn btn-sm btn-ghost" title="Previous change (k / p)">↑ Prev</button>
           <button type="button" id="next-hunk-btn" class="btn btn-sm btn-ghost" title="Next change (j / n)">↓ Next</button>
           <label class="toggle toggle-compact">
+            <input type="checkbox" id="opt-wrap">
+            <span>Wrap</span>
+          </label>
+          <label class="toggle toggle-compact">
             <input type="checkbox" id="sync-scroll-toggle" checked>
             <span>Sync scroll</span>
           </label>
+          <input type="search" id="diff-search" class="search-input" placeholder="Search diff…" aria-label="Search inside diff">
+          <span id="search-count" class="stat stat-pos"></span>
           <button type="button" id="copy-patch-btn" class="btn btn-sm btn-outline">Copy Patch</button>
           <button type="button" id="download-patch-btn" class="btn btn-sm btn-outline">Download .diff</button>
           <button type="button" id="edit-btn" class="btn btn-sm btn-primary">Edit Inputs</button>
