@@ -13,6 +13,8 @@
   const nameRight = $('name-right');
   const fileLeft = $('file-left');
   const fileRight = $('file-right');
+  const copyLeftBtn = $('copy-left-btn');
+  const copyRightBtn = $('copy-right-btn');
   const formatLeftBtn = $('format-left-btn');
   const formatRightBtn = $('format-right-btn');
   const dropLeft = $('drop-left');
@@ -739,13 +741,13 @@
     isResultVisible = false;
   }
 
-  async function copyPatch() {
+  async function copyText(value, successMsg) {
     try {
       if (navigator.clipboard && window.isSecureContext) {
-        await navigator.clipboard.writeText(lastPatchText);
+        await navigator.clipboard.writeText(value);
       } else {
         const tmp = document.createElement('textarea');
-        tmp.value = lastPatchText;
+        tmp.value = value;
         tmp.style.position = 'fixed';
         tmp.style.opacity = '0';
         document.body.appendChild(tmp);
@@ -753,10 +755,14 @@
         document.execCommand('copy');
         document.body.removeChild(tmp);
       }
-      showToast('Unified patch copied to clipboard!');
+      showToast(successMsg);
     } catch {
       showToast('Could not copy to clipboard.');
     }
+  }
+
+  function copyPatch() {
+    return copyText(lastPatchText, 'Unified patch copied to clipboard!');
   }
 
   function escapeReportHtml(str) {
@@ -914,6 +920,8 @@
 
   fileLeft.addEventListener('change', (e) => loadFile(e.target.files[0], textLeft, nameLeft, metaLeft));
   fileRight.addEventListener('change', (e) => loadFile(e.target.files[0], textRight, nameRight, metaRight));
+  copyLeftBtn.addEventListener('click', () => copyText(textLeft.value, 'Original text copied!'));
+  copyRightBtn.addEventListener('click', () => copyText(textRight.value, 'Modified text copied!'));
   formatLeftBtn.addEventListener('click', () => formatJsonInTextarea(textLeft, metaLeft, 'Original'));
   formatRightBtn.addEventListener('click', () => formatJsonInTextarea(textRight, metaRight, 'Modified'));
 
