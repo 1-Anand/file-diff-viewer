@@ -1032,7 +1032,7 @@
     themeToggle.textContent = theme === 'dark' ? '☀ Light Mode' : '☾ Dark Mode';
   }
 
-  // Respect OS theme without storing anything in localStorage/cookies
+  // Respect OS theme without any browser storage or cookies
   if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
     applyTheme('dark');
   } else {
