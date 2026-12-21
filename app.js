@@ -67,6 +67,9 @@
   const statAdded = $('stat-added');
   const statModified = $('stat-modified');
   const statUnchanged = $('stat-unchanged');
+  const diffBarDel = $('diff-bar-del');
+  const diffBarAdd = $('diff-bar-add');
+  const diffBarSame = $('diff-bar-same');
   const statHunkPos = $('stat-hunk-pos');
   const identicalBanner = $('identical-banner');
 
@@ -507,6 +510,10 @@
     statAdded.textContent = `+${stats.added}`;
     statModified.textContent = `${stats.modified} modified`;
     statUnchanged.textContent = `${stats.unchanged} unchanged`;
+    const totalBar = stats.removed + stats.added + stats.unchanged || 1;
+    diffBarDel.style.width = `${((stats.removed / totalBar) * 100).toFixed(1)}%`;
+    diffBarAdd.style.width = `${((stats.added / totalBar) * 100).toFixed(1)}%`;
+    diffBarSame.style.width = `${((stats.unchanged / totalBar) * 100).toFixed(1)}%`;
 
     const isIdentical = stats.added === 0 && stats.removed === 0;
     identicalBanner.classList.toggle('hidden', !isIdentical);
