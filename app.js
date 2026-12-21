@@ -28,6 +28,7 @@
 
   const diffBtn = $('diff-btn');
   const editBtn = $('edit-btn');
+  const expandBtn = $('expand-btn');
   const swapBtn = $('swap-btn');
   const clearBtn = $('clear-btn');
   const sampleBtn = $('sample-btn');
@@ -935,6 +936,10 @@
 
   diffBtn.addEventListener('click', showDiff);
   editBtn.addEventListener('click', showInputs);
+  expandBtn.addEventListener('click', () => {
+    const expanded = document.body.classList.toggle('expanded-diff');
+    expandBtn.textContent = expanded ? 'Restore' : 'Expand';
+  });
 
   swapBtn.addEventListener('click', () => {
     [textLeft.value, textRight.value] = [textRight.value, textLeft.value];

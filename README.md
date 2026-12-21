@@ -15,13 +15,14 @@ A fast, private, **Diffchecker-style** browser tool to compare **before vs. afte
 ## ✨ Features
 
 - **3 View Modes** — **Split** (side-by-side like Diffchecker), **Unified** (inline like `git diff`), and **Git Patch** (paste raw multi-file `git diff` / `git show` / `.patch` output directly with per-file `+add` / `-del` badges).
-- **Word-Level Highlighting** — Pinpoints exact changed tokens inside modified lines.
+- **Word & Character Highlighting** — Switch between `Word` and `Char` granularity on modified lines, with selectable tab width (`2` / `4` / `8`).
 - **Comparison Options** — Ignore whitespace, ignore case, **Normalize CRLF/LF**, **Trim trailing whitespace**, **Collapse unchanged lines** (3-line context), and **Line Wrap**.
-- **In-Diff Live Search** — Search inside rendered diffs with match count and auto-scroll.
+- **In-Diff Live Search** — Search with match counter (`1/7`), `Enter` / `Shift+Enter` navigation, and auto-scroll.
 - **Format & Sort JSON** — Pretty-print and recursively sort JSON keys on either pane before comparing (great for Terraform/ARM/API outputs).
 - **File Upload & Drag-and-Drop** — Drop local files or `.patch`/`.diff` files (10 MB browser safety limit).
 - **Export & Share** — Copy unified `.diff` patch, download `.diff`, or **Export standalone offline `.html` report** (zero JS, strict CSP, print-friendly).
-- **Dark & Light Themes** — Plus editable filenames, **Swap ⇄**, **Load Sample**, **Sample Patch**, and **Edit Inputs** (preserves your text).
+- **Auto OS Dark/Light Theme & Smooth Animations** — Respects `prefers-color-scheme` (no `localStorage`) and `prefers-reduced-motion`, with smooth view/toast/hunk transitions and a GitHub-style proportional diff bar.
+- **Focus Mode, Print CSS & Quick Copy** — **Expand/Restore** full-width diff view, print-ready layout, one-click **Copy** on both input panels, editable filenames, **Swap ⇄**, **Load Sample**, **Sample Patch**, and **Edit Inputs**.
 
 ### Keyboard Shortcuts
 
@@ -30,6 +31,8 @@ A fast, private, **Diffchecker-style** browser tool to compare **before vs. afte
 | `Ctrl` / `Cmd` + `Enter` | Run comparison |
 | `j` or `n` | Jump to next change |
 | `k` or `p` | Jump to previous change |
+| `Enter` / `Shift+Enter` | Step through search matches |
+| `?` / `Esc` | Open / close keyboard shortcuts modal |
 
 ---
 

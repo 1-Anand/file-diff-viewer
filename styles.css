@@ -881,6 +881,24 @@ kbd {
   }
 }
 
+.expanded-diff .diff-lines {
+  max-height: calc(100vh - 180px);
+}
+
+.expanded-diff .container {
+  max-width: none;
+  padding: 10px 14px 20px;
+}
+
+@media print {
+  .topbar-actions, .toolbar, .result-actions, .footer, .toast, .modal-backdrop {
+    display: none !important;
+  }
+  .topbar { position: static; border-bottom: 1px solid #ccc; }
+  .diff-lines { max-height: none !important; overflow: visible !important; }
+  .card { box-shadow: none; }
+}
+
 /* Responsive */
 @media (max-width: 900px) {
   .input-grid, .diff-split {
