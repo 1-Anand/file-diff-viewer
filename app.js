@@ -48,6 +48,8 @@
   const patchOutput = $('patch-output');
 
   const optWordDiff = $('opt-word-diff');
+  const optGranularity = $('opt-granularity');
+  const optTabWidth = $('opt-tab-width');
   const optIgnoreWs = $('opt-ignore-ws');
   const optIgnoreCase = $('opt-ignore-case');
   const optTrimTrailing = $('opt-trim-trailing');
@@ -543,9 +545,9 @@
 
         let tokens = null;
         if (doWord && r.type === 'modified') {
-          tokens = Diff.diffWordsWithSpace(r.leftText, r.rightText, {
-            ignoreCase: optIgnoreCase.checked
-          });
+          tokens = optGranularity.value === 'char'
+            ? Diff.diffChars(r.leftText, r.rightText, { ignoreCase: optIgnoreCase.checked })
+            : Diff.diffWordsWithSpace(r.leftText, r.rightText, { ignoreCase: optIgnoreCase.checked });
         }
 
         const lRow = makeDiffRow({
@@ -605,9 +607,9 @@
 
         let tokens = null;
         if (doWord && r.type === 'modified') {
-          tokens = Diff.diffWordsWithSpace(r.leftText, r.rightText, {
-            ignoreCase: optIgnoreCase.checked
-          });
+          tokens = optGranularity.value === 'char'
+            ? Diff.diffChars(r.leftText, r.rightText, { ignoreCase: optIgnoreCase.checked })
+            : Diff.diffWordsWithSpace(r.leftText, r.rightText, { ignoreCase: optIgnoreCase.checked });
         }
 
         if (r.leftText !== null) {
@@ -981,7 +983,16 @@
     reader.readAsText(file);
   });
 
-  [optWordDiff, optIgnoreWs, optIgnoreCase, optTrimTrailing, optNormalizeEol, optCollapse].forEach((el) => {
+  optTabWidth.addEventListener('change', () => {
+    const size = optTabWidth.value;
+    textLeft.style.tabSize = size;
+    textRight.style.tabSize = size;
+    diffLeft.style.tabSize = size;
+    diffRight.style.tabSize = size;
+    diffUnified.style.tabSize = size;
+  });
+
+  [optWordDiff, optGranularity, optIgnoreWs, optIgnoreCase, optTrimTrailing, optNormalizeEol, optCollapse].forEach((el) => {
     el.addEventListener('change', () => {
       if (isResultVisible) renderDiff();
     });

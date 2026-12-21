@@ -41,7 +41,22 @@
         </div>
         <label class="toggle">
           <input type="checkbox" id="opt-word-diff" checked>
-          <span>Word highlight</span>
+          <span>Inline highlight</span>
+        </label>
+        <label class="select-wrap" title="Inline highlight granularity">
+          <span class="sr-only">Highlight mode</span>
+          <select id="opt-granularity" class="select-sm" aria-label="Inline diff granularity">
+            <option value="word" selected>Word</option>
+            <option value="char">Char</option>
+          </select>
+        </label>
+        <label class="select-wrap" title="Tab width">
+          <span class="sr-only">Tab width</span>
+          <select id="opt-tab-width" class="select-sm" aria-label="Tab width">
+            <option value="2" selected>Tab: 2</option>
+            <option value="4">Tab: 4</option>
+            <option value="8">Tab: 8</option>
+          </select>
         </label>
         <label class="toggle">
           <input type="checkbox" id="opt-ignore-ws">
