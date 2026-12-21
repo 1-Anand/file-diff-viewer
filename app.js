@@ -65,6 +65,7 @@
   const nextHunkBtn = $('next-hunk-btn');
   const copyPatchBtn = $('copy-patch-btn');
   const downloadPatchBtn = $('download-patch-btn');
+  const exportHtmlBtn = $('export-html-btn');
   const toastEl = $('toast');
 
   let viewMode = 'split';
@@ -72,6 +73,7 @@
   let isSyncing = false;
   let toastTimer = null;
   let lastPatchText = '';
+  let lastReportData = null;
   let hunkAnchors = [];
   let activeHunkIdx = -1;
 
@@ -326,6 +328,7 @@
     lastPatchText = Diff.createTwoFilesPatch(leftName, rightName, leftVal, rightVal, 'original', 'modified', {
       context: CONTEXT_LINES
     });
+    lastReportData = { leftName, rightName, stats, rows: displayRows };
 
     headerLeft.textContent = leftName;
     headerRight.textContent = rightName;
@@ -555,6 +558,73 @@
     }
   }
 
+  function escapeReportHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#39;');
+  }
+
+  function exportHtmlReport() {
+    if (!lastReportData) {
+      showToast('Run a comparison first.');
+      return;
+    }
+    const { leftName, rightName, stats, rows } = lastReportData;
+    const trs = rows.map((r) => {
+      if (r.type === 'fold') {
+        return `<tr class="fold"><td colspan="4">&#8943; ${r.count} unchanged line${r.count === 1 ? '' : 's'} hidden</td></tr>`;
+      }
+      const lCls = r.leftText === null ? 'empty' : (r.type === 'removed' || r.type === 'modified') ? 'del' : '';
+      const rCls = r.rightText === null ? 'empty' : (r.type === 'added' || r.type === 'modified') ? 'add' : '';
+      return `<tr>`
+        + `<td class="num ${lCls}">${r.leftNum ?? ''}</td>`
+        + `<td class="code ${lCls}">${r.leftText === null ? '' : escapeReportHtml(r.leftText)}</td>`
+        + `<td class="num ${rCls}">${r.rightNum ?? ''}</td>`
+        + `<td class="code ${rCls}">${r.rightText === null ? '' : escapeReportHtml(r.rightText)}</td>`
+        + `</tr>`;
+    }).join('\n');
+
+    const htmlDoc = [
+      '<!DOCTYPE html>',
+      '<html lang="en"><head><meta charset="UTF-8">',
+      '<meta name="viewport" content="width=device-width,initial-scale=1">',
+      `<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline';">`,
+      `<title>Diff Report: ${escapeReportHtml(leftName)} vs ${escapeReportHtml(rightName)}</title>`,
+      '<style>',
+      'body{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;margin:0;padding:20px;background:#f6f8fa;color:#1f2328}',
+      'h1{margin:0 0 6px;font-size:18px}.meta{color:#59636e;font-size:13px;margin-bottom:14px}',
+      '.del-b{color:#cf222e;font-weight:700}.add-b{color:#1a7f37;font-weight:700}',
+      'table{width:100%;border-collapse:collapse;background:#fff;border:1px solid #d0d7de;font-family:ui-monospace,Consolas,monospace;font-size:12px}',
+      'th{background:#f0f3f6;border-bottom:1px solid #d0d7de;padding:6px 10px;text-align:left}',
+      'td{padding:1px 8px;vertical-align:top;white-space:pre-wrap;word-break:break-word;border-bottom:1px solid #eaeef2}',
+      'td.num{width:46px;text-align:right;color:#59636e;background:#f6f8fa;border-right:1px solid #d0d7de;user-select:none}',
+      'td.del{background:#ffebe9}td.num.del{background:#ffd7d5;color:#cf222e}',
+      'td.add{background:#e6ffec}td.num.add{background:#ccffd8;color:#1a7f37}',
+      'td.empty{background:#f3f4f6}tr.fold td{background:#ddf4ff;color:#0969da;padding:4px 10px}',
+      '@media print{body{background:#fff;padding:0}}',
+      '</style></head><body>',
+      `<h1>${escapeReportHtml(leftName)} &rarr; ${escapeReportHtml(rightName)}</h1>`,
+      `<div class="meta"><span class="del-b">-${stats.removed}</span> &nbsp; <span class="add-b">+${stats.added}</span> &nbsp; ${stats.modified} modified &nbsp; ${stats.unchanged} unchanged &nbsp;&bull;&nbsp; Generated offline by File Diff Viewer</div>`,
+      `<table><thead><tr><th>#</th><th>${escapeReportHtml(leftName)}</th><th>#</th><th>${escapeReportHtml(rightName)}</th></tr></thead><tbody>`,
+      trs,
+      '</tbody></table></body></html>'
+    ].join('\n');
+
+    const blob = new Blob([htmlDoc], { type: 'text/html;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(rightName || 'diff').replace(/[^a-zA-Z0-9._-]/g, '_')}-report.html`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Exported standalone HTML report');
+  }
+
   function downloadPatch() {
     const blob = new Blob([lastPatchText], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -689,6 +759,7 @@
   nextHunkBtn.addEventListener('click', () => jumpToHunk(1));
   copyPatchBtn.addEventListener('click', copyPatch);
   downloadPatchBtn.addEventListener('click', downloadPatch);
+  exportHtmlBtn.addEventListener('click', exportHtmlReport);
 
   optWrap.addEventListener('change', () => {
     splitView.classList.toggle('wrap-lines', optWrap.checked);
