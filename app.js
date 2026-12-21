@@ -37,6 +37,8 @@
   const optWordDiff = $('opt-word-diff');
   const optIgnoreWs = $('opt-ignore-ws');
   const optIgnoreCase = $('opt-ignore-case');
+  const optTrimTrailing = $('opt-trim-trailing');
+  const optNormalizeEol = $('opt-normalize-eol');
   const optCollapse = $('opt-collapse');
   const optWrap = $('opt-wrap');
   const syncScrollToggle = $('sync-scroll-toggle');
@@ -296,9 +298,17 @@
     return el;
   }
 
+  function preprocessText(value) {
+    let out = optNormalizeEol.checked ? value.replace(/\r\n?/g, '\n') : value;
+    if (optTrimTrailing.checked) {
+      out = out.split('\n').map((line) => line.replace(/[ \t]+$/, '')).join('\n');
+    }
+    return out;
+  }
+
   function renderDiff() {
-    const leftVal = textLeft.value;
-    const rightVal = textRight.value;
+    const leftVal = preprocessText(textLeft.value);
+    const rightVal = preprocessText(textRight.value);
     const leftName = nameLeft.value.trim() || 'original.txt';
     const rightName = nameRight.value.trim() || 'modified.txt';
 
@@ -637,7 +647,7 @@
   viewSplitBtn.addEventListener('click', () => setViewMode('split'));
   viewUnifiedBtn.addEventListener('click', () => setViewMode('unified'));
 
-  [optWordDiff, optIgnoreWs, optIgnoreCase, optCollapse].forEach((el) => {
+  [optWordDiff, optIgnoreWs, optIgnoreCase, optTrimTrailing, optNormalizeEol, optCollapse].forEach((el) => {
     el.addEventListener('change', () => {
       if (isResultVisible) renderDiff();
     });
