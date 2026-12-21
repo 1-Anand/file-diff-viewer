@@ -37,6 +37,7 @@
         <div class="segmented" role="group" aria-label="View mode">
           <button type="button" class="seg-btn active" data-view="split" id="view-split">Split</button>
           <button type="button" class="seg-btn" data-view="unified" id="view-unified">Unified</button>
+          <button type="button" class="seg-btn" data-view="patch" id="view-patch">Git Patch</button>
         </div>
         <label class="toggle">
           <input type="checkbox" id="opt-word-diff" checked>
@@ -113,6 +114,28 @@
       </button>
       <span class="shortcut-hint">Tip: Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compare</span>
     </div>
+
+    <!-- Raw Git Patch Viewer Section -->
+    <section id="patch-section" class="card patch-card hidden" aria-label="Git patch viewer">
+      <div class="panel-header">
+        <div class="panel-title">
+          <span class="pill pill-patch">Git Patch</span>
+          <span class="subtitle">Paste raw <code>git diff</code> / <code>git show</code> / <code>.patch</code> output to render a color-coded multi-file diff</span>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="patch-sample-btn" class="btn btn-sm btn-ghost">Sample Patch</button>
+          <button type="button" id="patch-clear-btn" class="btn btn-sm btn-ghost">Clear</button>
+          <label class="btn btn-sm btn-outline" for="file-patch">Open .patch/.diff</label>
+          <input type="file" id="file-patch" class="sr-only" accept=".patch,.diff,.txt">
+        </div>
+      </div>
+      <textarea id="patch-input" class="patch-textarea" spellcheck="false" placeholder="diff --git a/file.tf b/file.tf&#10;@@ -1,3 +1,3 @@&#10;-  location = &quot;West Europe&quot;&#10;+  location = &quot;East US&quot;"></textarea>
+      <div class="patch-render-bar">
+        <button type="button" id="render-patch-btn" class="btn btn-primary">Render Git Patch</button>
+        <span id="patch-summary" class="stat stat-same"></span>
+      </div>
+      <div id="patch-output" class="patch-output"></div>
+    </section>
 
     <!-- Result Section -->
     <section id="result-section" class="card result-card hidden" aria-live="polite">

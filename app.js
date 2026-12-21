@@ -33,8 +33,17 @@
 
   const viewSplitBtn = $('view-split');
   const viewUnifiedBtn = $('view-unified');
+  const viewPatchBtn = $('view-patch');
   const splitView = $('split-view');
   const unifiedView = $('unified-view');
+  const patchSection = $('patch-section');
+  const patchInput = $('patch-input');
+  const filePatch = $('file-patch');
+  const renderPatchBtn = $('render-patch-btn');
+  const patchSampleBtn = $('patch-sample-btn');
+  const patchClearBtn = $('patch-clear-btn');
+  const patchSummary = $('patch-summary');
+  const patchOutput = $('patch-output');
 
   const optWordDiff = $('opt-word-diff');
   const optIgnoreWs = $('opt-ignore-ws');
@@ -133,9 +142,169 @@
     viewMode = mode;
     viewSplitBtn.classList.toggle('active', mode === 'split');
     viewUnifiedBtn.classList.toggle('active', mode === 'unified');
+    viewPatchBtn.classList.toggle('active', mode === 'patch');
+
+    if (mode === 'patch') {
+      inputSection.classList.add('hidden');
+      compareBar.classList.add('hidden');
+      resultSection.classList.add('hidden');
+      patchSection.classList.remove('hidden');
+      return;
+    }
+
+    patchSection.classList.add('hidden');
     splitView.classList.toggle('hidden', mode !== 'split');
     unifiedView.classList.toggle('hidden', mode !== 'unified');
-    if (isResultVisible) renderDiff();
+    if (isResultVisible) {
+      resultSection.classList.remove('hidden');
+      renderDiff();
+    } else {
+      inputSection.classList.remove('hidden');
+      compareBar.classList.remove('hidden');
+    }
+  }
+
+  function renderRawGitPatch() {
+    const raw = patchInput.value.replace(/\r\n?/g, '\n');
+    if (!raw.trim()) {
+      patchOutput.replaceChildren();
+      patchSummary.textContent = '';
+      showToast('Paste a git diff / .patch first.');
+      return;
+    }
+
+    const lines = raw.split('\n');
+    const files = [];
+    let current = null;
+
+    function ensureFile(name) {
+      if (!current) {
+        current = { name: name || 'patch', lines: [], added: 0, removed: 0 };
+        files.push(current);
+      }
+      return current;
+    }
+
+    for (const line of lines) {
+      if (line.startsWith('diff --git ')) {
+        const match = line.match(/^diff --git a\/(.+) b\/(.+)$/);
+        current = { name: match ? match[2] : line.slice(11), lines: [], added: 0, removed: 0 };
+        files.push(current);
+      } else if (line.startsWith('+++ b/')) {
+        if (!current) ensureFile(line.slice(6));
+        else if (current.name === 'patch') current.name = line.slice(6);
+        current.lines.push({ kind: 'meta', text: line });
+      } else if (line.startsWith('--- ') || line.startsWith('index ') || line.startsWith('new file') || line.startsWith('deleted file')) {
+        ensureFile().lines.push({ kind: 'meta', text: line });
+      } else if (line.startsWith('@@ ')) {
+        ensureFile().lines.push({ kind: 'hunk', text: line });
+      } else if (line.startsWith('+')) {
+        const f = ensureFile();
+        f.added++;
+        f.lines.push({ kind: 'add', text: line });
+      } else if (line.startsWith('-')) {
+        const f = ensureFile();
+        f.removed++;
+        f.lines.push({ kind: 'del', text: line });
+      } else {
+        ensureFile().lines.push({ kind: 'ctx', text: line });
+      }
+    }
+
+    const frag = document.createDocumentFragment();
+    let totalAdd = 0;
+    let totalDel = 0;
+
+    for (const f of files) {
+      totalAdd += f.added;
+      totalDel += f.removed;
+
+      const card = document.createElement('div');
+      card.className = 'patch-file';
+
+      const hdr = document.createElement('div');
+      hdr.className = 'patch-file-header';
+      const title = document.createElement('span');
+      title.textContent = f.name;
+      const stats = document.createElement('div');
+      stats.className = 'patch-file-stats';
+      const addSpan = document.createElement('span');
+      addSpan.className = 'stat stat-add';
+      addSpan.textContent = `+${f.added}`;
+      const delSpan = document.createElement('span');
+      delSpan.className = 'stat stat-del';
+      delSpan.textContent = `-${f.removed}`;
+      stats.appendChild(addSpan);
+      stats.appendChild(delSpan);
+      hdr.appendChild(title);
+      hdr.appendChild(stats);
+
+      const body = document.createElement('div');
+      body.className = 'patch-file-body';
+      let oldNo = 0;
+      let newNo = 0;
+
+      for (const item of f.lines) {
+        if (item.kind === 'hunk') {
+          const m = item.text.match(/^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/);
+          if (m) {
+            oldNo = parseInt(m[1], 10);
+            newNo = parseInt(m[2], 10);
+          }
+          const hEl = document.createElement('div');
+          hEl.className = 'row-hunk';
+          hEl.textContent = item.text;
+          body.appendChild(hEl);
+        } else if (item.kind === 'meta') {
+          const mEl = document.createElement('div');
+          mEl.className = 'row-meta';
+          mEl.textContent = item.text;
+          body.appendChild(mEl);
+        } else if (item.kind === 'add') {
+          body.appendChild(makeDiffRow({ num: newNo || null, sign: '+', text: item.text.slice(1), cls: 'row-added' }));
+          if (newNo) newNo++;
+        } else if (item.kind === 'del') {
+          body.appendChild(makeDiffRow({ num: oldNo || null, sign: '-', text: item.text.slice(1), cls: 'row-removed' }));
+          if (oldNo) oldNo++;
+        } else {
+          body.appendChild(makeDiffRow({ num: newNo || null, sign: ' ', text: item.text.startsWith(' ') ? item.text.slice(1) : item.text, cls: '' }));
+          if (oldNo) oldNo++;
+          if (newNo) newNo++;
+        }
+      }
+
+      card.appendChild(hdr);
+      card.appendChild(body);
+      frag.appendChild(card);
+    }
+
+    patchOutput.replaceChildren(frag);
+    patchSummary.textContent = `${files.length} file${files.length === 1 ? '' : 's'} changed \u2022 +${totalAdd} \u2022 -${totalDel}`;
+    showToast(`Rendered ${files.length} file patch`);
+  }
+
+  function loadSamplePatch() {
+    patchInput.value = [
+      'diff --git a/environments/dev/dev.tfvars b/environments/dev/dev.tfvars',
+      'index 1111111..2222222 100644',
+      '--- a/environments/dev/dev.tfvars',
+      '+++ b/environments/dev/dev.tfvars',
+      '@@ -18,4 +18,4 @@ rg = {',
+      '   name     = "app"',
+      '-  location = "West Europe"',
+      '+  location = "East US"',
+      ' }',
+      'diff --git a/modules/infrastructure/container_app_environment.tf b/modules/infrastructure/container_app_environment.tf',
+      'index 3333333..4444444 100644',
+      '--- a/modules/infrastructure/container_app_environment.tf',
+      '+++ b/modules/infrastructure/container_app_environment.tf',
+      '@@ -26,3 +26,3 @@',
+      '         name = local.container_app_environment_naming[k]',
+      '-        infrastructure_subnet_id = module.subnet[var.container_app_environment[k].subnet_id].subnet.id',
+      '+        infrastructure_subnet_id = var.container_app_environment[k].deploy ? module.subnet[var.container_app_environment[k].subnet_id].subnet.id : null',
+      '         mutual_tls_enabled = var.container_app_environment[k].mutual_tls_enabled'
+    ].join('\n');
+    renderRawGitPatch();
   }
 
   // --- Diff Building (100% safe DOM creation, zero innerHTML) ---
@@ -748,6 +917,29 @@
 
   viewSplitBtn.addEventListener('click', () => setViewMode('split'));
   viewUnifiedBtn.addEventListener('click', () => setViewMode('unified'));
+  viewPatchBtn.addEventListener('click', () => setViewMode('patch'));
+  renderPatchBtn.addEventListener('click', renderRawGitPatch);
+  patchSampleBtn.addEventListener('click', loadSamplePatch);
+  patchClearBtn.addEventListener('click', () => {
+    patchInput.value = '';
+    patchOutput.replaceChildren();
+    patchSummary.textContent = '';
+    filePatch.value = '';
+  });
+  filePatch.addEventListener('change', (e) => {
+    const file = e.target.files[0];
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      showToast('File exceeds 10 MB browser safety limit.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      patchInput.value = typeof ev.target.result === 'string' ? ev.target.result : '';
+      renderRawGitPatch();
+    };
+    reader.readAsText(file);
+  });
 
   [optWordDiff, optIgnoreWs, optIgnoreCase, optTrimTrailing, optNormalizeEol, optCollapse].forEach((el) => {
     el.addEventListener('change', () => {
