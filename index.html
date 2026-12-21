@@ -163,7 +163,11 @@
             <input type="checkbox" id="sync-scroll-toggle" checked>
             <span>Sync scroll</span>
           </label>
-          <input type="search" id="diff-search" class="search-input" placeholder="Search diff…" aria-label="Search inside diff">
+          <div class="search-box">
+            <input type="search" id="diff-search" class="search-input" placeholder="Search diff…" aria-label="Search inside diff">
+            <button type="button" id="search-prev-btn" class="btn btn-xs btn-ghost" title="Previous match (Shift+Enter)" aria-label="Previous search match">‹</button>
+            <button type="button" id="search-next-btn" class="btn btn-xs btn-ghost" title="Next match (Enter)" aria-label="Next search match">›</button>
+          </div>
           <span id="search-count" class="stat stat-pos"></span>
           <button type="button" id="copy-patch-btn" class="btn btn-sm btn-outline">Copy Patch</button>
           <button type="button" id="download-patch-btn" class="btn btn-sm btn-outline">Download .diff</button>
