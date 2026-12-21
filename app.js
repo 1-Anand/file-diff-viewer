@@ -13,6 +13,8 @@
   const nameRight = $('name-right');
   const fileLeft = $('file-left');
   const fileRight = $('file-right');
+  const formatLeftBtn = $('format-left-btn');
+  const formatRightBtn = $('format-right-btn');
   const dropLeft = $('drop-left');
   const dropRight = $('drop-right');
   const metaLeft = $('meta-left');
@@ -608,11 +610,41 @@
 
   // --- Event wiring ---
 
+  function sortJsonValue(value) {
+    if (Array.isArray(value)) return value.map(sortJsonValue);
+    if (value && typeof value === 'object') {
+      const sorted = {};
+      Object.keys(value).sort().forEach((k) => {
+        sorted[k] = sortJsonValue(value[k]);
+      });
+      return sorted;
+    }
+    return value;
+  }
+
+  function formatJsonInTextarea(textarea, metaEl, label) {
+    const raw = textarea.value.trim();
+    if (!raw) {
+      showToast(`${label} pane is empty.`);
+      return;
+    }
+    try {
+      const parsed = JSON.parse(raw);
+      textarea.value = JSON.stringify(sortJsonValue(parsed), null, 2);
+      updateMeta(textarea, metaEl);
+      showToast(`Formatted & sorted JSON (${label})`);
+    } catch {
+      showToast(`${label} is not valid JSON.`);
+    }
+  }
+
   textLeft.addEventListener('input', () => updateMeta(textLeft, metaLeft));
   textRight.addEventListener('input', () => updateMeta(textRight, metaRight));
 
   fileLeft.addEventListener('change', (e) => loadFile(e.target.files[0], textLeft, nameLeft, metaLeft));
   fileRight.addEventListener('change', (e) => loadFile(e.target.files[0], textRight, nameRight, metaRight));
+  formatLeftBtn.addEventListener('click', () => formatJsonInTextarea(textLeft, metaLeft, 'Original'));
+  formatRightBtn.addEventListener('click', () => formatJsonInTextarea(textRight, metaRight, 'Modified'));
 
   wireDropZone(dropLeft, textLeft, nameLeft, metaLeft);
   wireDropZone(dropRight, textRight, nameRight, metaRight);
