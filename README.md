@@ -1,6 +1,6 @@
 # File Diff Viewer
 
-A fast, private, **Diffchecker-style** browser tool to compare **before vs. after** code, Terraform/YAML/JSON configs, or raw `git diff` patches — **100% client-side with zero external network requests**.
+A fast, private, **side-by-side & unified diff viewer** in your browser to compare **before vs. after** code, Terraform/YAML/JSON configs, or raw `git diff` patches — **100% client-side with zero external network requests**.
 
 ## 🌐 Live Demo
 
@@ -14,7 +14,7 @@ A fast, private, **Diffchecker-style** browser tool to compare **before vs. afte
 
 ## ✨ Features
 
-- **3 View Modes** — **Split** (side-by-side like Diffchecker), **Unified** (inline like `git diff`), and **Git Patch** (paste raw multi-file `git diff` / `git show` / `.patch` output directly with per-file `+add` / `-del` badges).
+- **3 View Modes** — **Split** (side-by-side comparison), **Unified** (inline like `git diff`), and **Git Patch** (paste raw multi-file `git diff` / `git show` / `.patch` output directly with per-file `+add` / `-del` badges).
 - **Word & Character Highlighting** — Switch between `Word` and `Char` granularity on modified lines, with selectable tab width (`2` / `4` / `8`).
 - **Comparison Options** — Ignore whitespace, ignore case, **Normalize CRLF/LF**, **Trim trailing whitespace**, **Collapse unchanged lines** (3-line context), and **Line Wrap**.
 - **In-Diff Live Search** — Search with match counter (`1/7`), `Enter` / `Shift+Enter` navigation, and auto-scroll.
@@ -59,7 +59,7 @@ See [SECURITY.md](SECURITY.md) for verification steps and disclosure policy, and
 .
 ├── .github/workflows/ci.yml  # Static security, CSP, syntax, & SHA-256 CI gate
 ├── index.html                # Semantic markup & strict CSP header
-├── styles.css                # Self-contained light/dark Diffchecker-style CSS
+├── styles.css                # Self-contained light/dark responsive theme CSS
 ├── app.js                    # Safe DOM diff/patch engine, search, JSON format, & exports
 ├── vendor/diff.min.js        # Vendored jsdiff 5.2.0 (UMD, no CDN)
 ├── SECURITY.md               # Security architecture & verification guide
