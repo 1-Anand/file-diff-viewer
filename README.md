@@ -1,55 +1,66 @@
-# Text Diff Viewer
+# File Diff Viewer
 
-Compare two pieces of text directly in your browser. This small web
-app lets you paste or type an “original” and a “modified” text into
-side‑by‑side textareas, then highlights the differences. It uses
-the [jsdiff](https://cdnjs.cloudflare.com/ajax/libs/jsdiff/8.0.2/diff.min.js) library
-loaded from the cdnjs CDN【30450747406193†L36-L38】 to compute line‑level diffs on the client.
+A fast, private, **Diffchecker-style** browser tool to compare **before vs. after** code, Terraform/YAML/JSON configs, or plain text — **100% client-side with zero external network requests**.
 
-## Features
+## 🌐 Live Demo
 
-- ✏️ **Copy & Paste** – Paste or type text directly into the two input
-  areas; no file upload required.
-- 🎨 **Colour‑coded output** – Added lines appear on a green
-  background, removed lines on red, unchanged lines on light grey.
-- 🖥 **Runs in the browser** – All diff processing happens client‑side
-  using jsdiff. No backend or server needed.
+**Try it now:** [https://1-anand.github.io/file-diff-viewer/](https://1-anand.github.io/file-diff-viewer/)
 
-## How it works
+[![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f766e?style=flat-square)](https://1-anand.github.io/file-diff-viewer/)
+[![Privacy](https://img.shields.io/badge/Network%20Calls-Zero%20(CSP%20Enforced)-1a7f37?style=flat-square)](#security--privacy)
 
-The app consists of a simple HTML page (`index.html`), a small
-stylesheet (`styles.css`) and a script (`diff.js`). When you click the
-**Compare** button, `diff.js` reads the contents of the two
-textareas, calls `JsDiff.diffLines()` to compute differences and
-renders each fragment inside a `<pre>` element with classes
-`added`, `removed` or `unchanged` so it can be styled via CSS. The
-jsdiff library is pulled from the cdnjs CDN【30450747406193†L36-L38】.
+---
 
-## Running locally
+## ✨ Features
 
-To try it on your machine:
+- **Split & Unified Views** — Compare side-by-side (like Diffchecker) or inline (like `git diff` / GitHub PRs).
+- **Word-Level Highlighting** — Pinpoints exact changed tokens inside modified lines.
+- **Comparison Options** — Ignore whitespace, ignore case, and collapse unchanged lines (with 3 lines of context).
+- **File Upload & Drag-and-Drop** — Drop local files straight onto either pane (with a 10 MB browser safety limit).
+- **Quick Navigation** — Jump between changes with **Prev / Next** buttons or keyboard shortcuts (`j`/`n` and `k`/`p`).
+- **Export & Share** — Copy unified `.diff` patch to clipboard or download it as a `.diff` file.
+- **Light & Dark Themes** — Clean monospace styling that stays readable for long code reviews.
+- **Productivity Helpers** — Editable filenames, **Swap ⇄**, **Load Sample**, **Edit Inputs** (keeps your text), and `Ctrl/Cmd + Enter` shortcut.
 
-1. Clone or download this repository.
-2. Open `index.html` in a modern web browser. No build step is
-   necessary.
-3. Paste or type text into both input boxes and click **Compare** to
-   view the diff.
+---
 
-## Deploying with GitHub Pages
+## 🔒 Security & Privacy
 
-You can host this tool for free using GitHub Pages:
+Designed to be safe for developers working inside organizations who don't want to paste code into third-party diff websites:
 
-1. Create a new repository on GitHub. The [GitHub Pages
-   quickstart guide](https://docs.github.com/en/pages/quickstart) shows
-   how to create a repo and enable Pages【21853405724016†L84-L116】.
-2. Copy the contents of this folder (`index.html`, `styles.css` and
-   `diff.js`) into the new repository and commit/push your changes.
-3. In your repository, go to **Settings → Pages**. Under **Build and
-   deployment**, select **Deploy from a branch**, choose your
-   `main` branch and `/ (root)` folder, then click **Save**
-  【937884954513635†L108-L138】.
-4. After a minute or two, GitHub Pages will publish your site. The
-   URL will look like `https://<username>.github.io/<repository-name>/`.
+- **100% Client-Side Processing** — All diff computation runs in your browser's memory; nothing is uploaded, logged, or stored.
+- **Zero External CDNs** — No Tailwind CDN, no Google Fonts, no external JS. `jsdiff 5.2.0` is vendored locally in `vendor/diff.min.js`.
+- **Strict Content-Security-Policy (CSP)** — Blocks every outbound network call (`default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'`). You can confirm zero extra requests in your browser DevTools → Network tab.
+- **XSS-Safe Rendering** — Renders all input using `document.createElement()` and `textContent` (never `innerHTML` for user data).
+- **No Tracking** — Zero cookies, zero `localStorage`, zero analytics, and `referrer: no-referrer`.
+- **Static & Open Source** — Hosted via GitHub Pages with HTTPS enforced.
 
-Now anyone can use your copy‑and‑paste diff viewer by visiting that
-link.
+> **Org Policy Tip:** Even with a zero-network browser tool, always follow your company's data-classification policy before pasting production secrets, credentials, or restricted source code into any web page (you can also clone this repo and open `index.html` locally offline).
+
+---
+
+## 📁 Project Structure
+
+```text
+.
+├── index.html          # Semantic markup & strict CSP header
+├── styles.css          # Self-contained light/dark Diffchecker-style CSS
+├── app.js              # Safe DOM diff rendering, shortcuts, & export logic
+├── vendor/
+│   └── diff.min.js     # Vendored jsdiff 5.2.0 (UMD, no CDN required)
+└── README.md
+```
+
+---
+
+## 🚀 Run Locally (Offline)
+
+1. Clone or download this repository:
+   ```bash
+   git clone https://github.com/1-Anand/file-diff-viewer.git
+   ```
+2. Open `index.html` directly in any modern browser — no build step, no Node.js, and no internet connection required.
+
+## License
+
+Free to use, fork, and host on your own GitHub Pages.

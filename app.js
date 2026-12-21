@@ -1,0 +1,655 @@
+(() => {
+  'use strict';
+
+  const MAX_FILE_BYTES = 10 * 1024 * 1024; // 10 MB safety guard to avoid freezing the tab
+  const CONTEXT_LINES = 3;
+
+  // DOM references
+  const $ = (id) => document.getElementById(id);
+
+  const textLeft = $('text-left');
+  const textRight = $('text-right');
+  const nameLeft = $('name-left');
+  const nameRight = $('name-right');
+  const fileLeft = $('file-left');
+  const fileRight = $('file-right');
+  const dropLeft = $('drop-left');
+  const dropRight = $('drop-right');
+  const metaLeft = $('meta-left');
+  const metaRight = $('meta-right');
+
+  const inputSection = $('input-section');
+  const compareBar = $('compare-bar');
+  const resultSection = $('result-section');
+
+  const diffBtn = $('diff-btn');
+  const editBtn = $('edit-btn');
+  const swapBtn = $('swap-btn');
+  const clearBtn = $('clear-btn');
+  const sampleBtn = $('sample-btn');
+  const themeToggle = $('theme-toggle');
+
+  const viewSplitBtn = $('view-split');
+  const viewUnifiedBtn = $('view-unified');
+  const splitView = $('split-view');
+  const unifiedView = $('unified-view');
+
+  const optWordDiff = $('opt-word-diff');
+  const optIgnoreWs = $('opt-ignore-ws');
+  const optIgnoreCase = $('opt-ignore-case');
+  const optCollapse = $('opt-collapse');
+  const syncScrollToggle = $('sync-scroll-toggle');
+
+  const diffLeft = $('diff-left');
+  const diffRight = $('diff-right');
+  const diffUnified = $('diff-unified');
+  const headerLeft = $('header-left');
+  const headerRight = $('header-right');
+  const headerUnified = $('header-unified');
+
+  const statRemoved = $('stat-removed');
+  const statAdded = $('stat-added');
+  const statModified = $('stat-modified');
+  const statUnchanged = $('stat-unchanged');
+  const statHunkPos = $('stat-hunk-pos');
+  const identicalBanner = $('identical-banner');
+
+  const prevHunkBtn = $('prev-hunk-btn');
+  const nextHunkBtn = $('next-hunk-btn');
+  const copyPatchBtn = $('copy-patch-btn');
+  const downloadPatchBtn = $('download-patch-btn');
+  const toastEl = $('toast');
+
+  let viewMode = 'split';
+  let isResultVisible = false;
+  let isSyncing = false;
+  let toastTimer = null;
+  let lastPatchText = '';
+  let hunkAnchors = [];
+  let activeHunkIdx = -1;
+
+  // --- Utilities ---
+
+  function showToast(message) {
+    toastEl.textContent = message;
+    toastEl.classList.remove('hidden');
+    if (toastTimer) clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => toastEl.classList.add('hidden'), 2800);
+  }
+
+  function splitLines(value) {
+    const lines = value.replace(/\r\n/g, '\n').split('\n');
+    if (lines.length && lines[lines.length - 1] === '') lines.pop();
+    return lines;
+  }
+
+  function updateMeta(textarea, metaEl) {
+    const val = textarea.value;
+    const lines = val === '' ? 0 : val.split(/\r\n|\r|\n/).length;
+    metaEl.textContent = `${lines.toLocaleString()} lines \u2022 ${val.length.toLocaleString()} chars`;
+  }
+
+  function loadFile(file, textarea, nameInput, metaEl) {
+    if (!file) return;
+    if (file.size > MAX_FILE_BYTES) {
+      showToast('File exceeds 10 MB browser safety limit.');
+      return;
+    }
+    const reader = new FileReader();
+    reader.onload = (ev) => {
+      textarea.value = typeof ev.target.result === 'string' ? ev.target.result : '';
+      nameInput.value = file.name || nameInput.value;
+      updateMeta(textarea, metaEl);
+      showToast(`Loaded ${file.name}`);
+    };
+    reader.onerror = () => showToast('Failed to read file.');
+    reader.readAsText(file);
+  }
+
+  function wireDropZone(zone, textarea, nameInput, metaEl) {
+    zone.addEventListener('dragover', (e) => {
+      e.preventDefault();
+      zone.classList.add('drag-over');
+    });
+    zone.addEventListener('dragleave', () => zone.classList.remove('drag-over'));
+    zone.addEventListener('drop', (e) => {
+      e.preventDefault();
+      zone.classList.remove('drag-over');
+      const file = e.dataTransfer && e.dataTransfer.files ? e.dataTransfer.files[0] : null;
+      if (file) loadFile(file, textarea, nameInput, metaEl);
+    });
+  }
+
+  function setViewMode(mode) {
+    viewMode = mode;
+    viewSplitBtn.classList.toggle('active', mode === 'split');
+    viewUnifiedBtn.classList.toggle('active', mode === 'unified');
+    splitView.classList.toggle('hidden', mode !== 'split');
+    unifiedView.classList.toggle('hidden', mode !== 'unified');
+    if (isResultVisible) renderDiff();
+  }
+
+  // --- Diff Building (100% safe DOM creation, zero innerHTML) ---
+
+  function buildAlignedRows(parts) {
+    const rows = [];
+    let leftNum = 1;
+    let rightNum = 1;
+    let added = 0;
+    let removed = 0;
+    let modified = 0;
+    let unchanged = 0;
+
+    for (let i = 0; i < parts.length; i++) {
+      const part = parts[i];
+      const next = parts[i + 1];
+
+      // Pair removed + added blocks side-by-side for inline word highlighting
+      if (part.removed && next && next.added) {
+        const delLines = splitLines(part.value);
+        const addLines = splitLines(next.value);
+        const maxLen = Math.max(delLines.length, addLines.length);
+        const paired = Math.min(delLines.length, addLines.length);
+        modified += paired;
+        removed += delLines.length;
+        added += addLines.length;
+
+        for (let j = 0; j < maxLen; j++) {
+          const hasDel = j < delLines.length;
+          const hasAdd = j < addLines.length;
+          rows.push({
+            type: hasDel && hasAdd ? 'modified' : hasDel ? 'removed' : 'added',
+            leftNum: hasDel ? leftNum++ : null,
+            leftText: hasDel ? delLines[j] : null,
+            rightNum: hasAdd ? rightNum++ : null,
+            rightText: hasAdd ? addLines[j] : null
+          });
+        }
+        i++; // skip paired added block
+      } else if (part.added) {
+        const lines = splitLines(part.value);
+        added += lines.length;
+        for (const line of lines) {
+          rows.push({
+            type: 'added',
+            leftNum: null,
+            leftText: null,
+            rightNum: rightNum++,
+            rightText: line
+          });
+        }
+      } else if (part.removed) {
+        const lines = splitLines(part.value);
+        removed += lines.length;
+        for (const line of lines) {
+          rows.push({
+            type: 'removed',
+            leftNum: leftNum++,
+            leftText: line,
+            rightNum: null,
+            rightText: null
+          });
+        }
+      } else {
+        const lines = splitLines(part.value);
+        unchanged += lines.length;
+        for (const line of lines) {
+          rows.push({
+            type: 'unchanged',
+            leftNum: leftNum++,
+            leftText: line,
+            rightNum: rightNum++,
+            rightText: line
+          });
+        }
+      }
+    }
+
+    return { rows, stats: { added, removed, modified, unchanged } };
+  }
+
+  function applyCollapse(rows) {
+    if (!optCollapse.checked) return rows;
+
+    const keep = new Array(rows.length).fill(false);
+    for (let i = 0; i < rows.length; i++) {
+      if (rows[i].type !== 'unchanged') {
+        const start = Math.max(0, i - CONTEXT_LINES);
+        const end = Math.min(rows.length - 1, i + CONTEXT_LINES);
+        for (let j = start; j <= end; j++) keep[j] = true;
+      }
+    }
+
+    // If completely identical, keep nothing collapsed to show the banner cleanly
+    const anyChange = rows.some((r) => r.type !== 'unchanged');
+    if (!anyChange) return rows;
+
+    const collapsed = [];
+    let skipped = 0;
+    for (let i = 0; i < rows.length; i++) {
+      if (keep[i]) {
+        if (skipped > 0) {
+          collapsed.push({ type: 'fold', count: skipped });
+          skipped = 0;
+        }
+        collapsed.push(rows[i]);
+      } else {
+        skipped++;
+      }
+    }
+    if (skipped > 0) collapsed.push({ type: 'fold', count: skipped });
+    return collapsed;
+  }
+
+  function createCodeContent(codeEl, text, tokens, tokenKind) {
+    if (!tokens) {
+      codeEl.textContent = text;
+      return;
+    }
+    const frag = document.createDocumentFragment();
+    for (const tok of tokens) {
+      if (tokenKind === 'left' && tok.added) continue;
+      if (tokenKind === 'right' && tok.removed) continue;
+      if ((tokenKind === 'left' && tok.removed) || (tokenKind === 'right' && tok.added)) {
+        const mark = document.createElement('span');
+        mark.className = tokenKind === 'left' ? 'tok-del' : 'tok-add';
+        mark.textContent = tok.value;
+        frag.appendChild(mark);
+      } else {
+        frag.appendChild(document.createTextNode(tok.value));
+      }
+    }
+    codeEl.appendChild(frag);
+  }
+
+  function makeDiffRow({ num, sign, text, cls, tokens, tokenKind }) {
+    const row = document.createElement('div');
+    row.className = `diff-row ${cls}`;
+
+    const numEl = document.createElement('span');
+    numEl.className = 'line-num';
+    numEl.textContent = num !== null && num !== undefined ? String(num) : '';
+
+    const signEl = document.createElement('span');
+    signEl.className = 'line-sign';
+    signEl.textContent = sign || '';
+
+    const codeEl = document.createElement('pre');
+    codeEl.className = 'line-code';
+    if (text !== null && text !== undefined) {
+      createCodeContent(codeEl, text, tokens, tokenKind);
+    }
+
+    row.appendChild(numEl);
+    row.appendChild(signEl);
+    row.appendChild(codeEl);
+    return row;
+  }
+
+  function makeFoldRow(count) {
+    const el = document.createElement('div');
+    el.className = 'row-fold';
+    el.textContent = `\u22EF ${count} unchanged line${count === 1 ? '' : 's'} hidden`;
+    return el;
+  }
+
+  function renderDiff() {
+    const leftVal = textLeft.value;
+    const rightVal = textRight.value;
+    const leftName = nameLeft.value.trim() || 'original.txt';
+    const rightName = nameRight.value.trim() || 'modified.txt';
+
+    const diffOpts = {
+      ignoreWhitespace: optIgnoreWs.checked,
+      ignoreCase: optIgnoreCase.checked
+    };
+
+    const parts = Diff.diffLines(leftVal, rightVal, diffOpts);
+    const { rows, stats } = buildAlignedRows(parts);
+    const displayRows = applyCollapse(rows);
+
+    lastPatchText = Diff.createTwoFilesPatch(leftName, rightName, leftVal, rightVal, 'original', 'modified', {
+      context: CONTEXT_LINES
+    });
+
+    headerLeft.textContent = leftName;
+    headerRight.textContent = rightName;
+    headerUnified.textContent = `${leftName} \u2192 ${rightName}`;
+
+    statRemoved.textContent = `-${stats.removed}`;
+    statAdded.textContent = `+${stats.added}`;
+    statModified.textContent = `${stats.modified} modified`;
+    statUnchanged.textContent = `${stats.unchanged} unchanged`;
+
+    const isIdentical = stats.added === 0 && stats.removed === 0;
+    identicalBanner.classList.toggle('hidden', !isIdentical);
+
+    const doWord = optWordDiff.checked;
+    hunkAnchors = [];
+    activeHunkIdx = -1;
+
+    if (viewMode === 'split') {
+      const leftFrag = document.createDocumentFragment();
+      const rightFrag = document.createDocumentFragment();
+      let inChangeBlock = false;
+
+      for (const r of displayRows) {
+        if (r.type === 'fold') {
+          inChangeBlock = false;
+          leftFrag.appendChild(makeFoldRow(r.count));
+          rightFrag.appendChild(makeFoldRow(r.count));
+          continue;
+        }
+
+        let tokens = null;
+        if (doWord && r.type === 'modified') {
+          tokens = Diff.diffWordsWithSpace(r.leftText, r.rightText, {
+            ignoreCase: optIgnoreCase.checked
+          });
+        }
+
+        const lRow = makeDiffRow({
+          num: r.leftNum,
+          sign: r.leftText !== null && (r.type === 'removed' || r.type === 'modified') ? '-' : '',
+          text: r.leftText,
+          cls: r.leftText === null ? 'row-empty' : (r.type === 'removed' || r.type === 'modified') ? 'row-removed' : '',
+          tokens,
+          tokenKind: 'left'
+        });
+
+        const rRow = makeDiffRow({
+          num: r.rightNum,
+          sign: r.rightText !== null && (r.type === 'added' || r.type === 'modified') ? '+' : '',
+          text: r.rightText,
+          cls: r.rightText === null ? 'row-empty' : (r.type === 'added' || r.type === 'modified') ? 'row-added' : '',
+          tokens,
+          tokenKind: 'right'
+        });
+
+        if (r.type !== 'unchanged') {
+          if (!inChangeBlock) {
+            hunkAnchors.push({ left: lRow, right: rRow });
+            inChangeBlock = true;
+          }
+        } else {
+          inChangeBlock = false;
+        }
+
+        leftFrag.appendChild(lRow);
+        rightFrag.appendChild(rRow);
+      }
+
+      diffLeft.replaceChildren(leftFrag);
+      diffRight.replaceChildren(rightFrag);
+    } else {
+      const uniFrag = document.createDocumentFragment();
+      let inChangeBlock = false;
+
+      for (const r of displayRows) {
+        if (r.type === 'fold') {
+          inChangeBlock = false;
+          uniFrag.appendChild(makeFoldRow(r.count));
+          continue;
+        }
+
+        if (r.type === 'unchanged') {
+          inChangeBlock = false;
+          uniFrag.appendChild(makeDiffRow({
+            num: r.rightNum,
+            sign: ' ',
+            text: r.rightText,
+            cls: ''
+          }));
+          continue;
+        }
+
+        let tokens = null;
+        if (doWord && r.type === 'modified') {
+          tokens = Diff.diffWordsWithSpace(r.leftText, r.rightText, {
+            ignoreCase: optIgnoreCase.checked
+          });
+        }
+
+        if (r.leftText !== null) {
+          const dRow = makeDiffRow({
+            num: r.leftNum,
+            sign: '-',
+            text: r.leftText,
+            cls: 'row-removed',
+            tokens,
+            tokenKind: 'left'
+          });
+          if (!inChangeBlock) {
+            hunkAnchors.push({ unified: dRow });
+            inChangeBlock = true;
+          }
+          uniFrag.appendChild(dRow);
+        }
+
+        if (r.rightText !== null) {
+          const aRow = makeDiffRow({
+            num: r.rightNum,
+            sign: '+',
+            text: r.rightText,
+            cls: 'row-added',
+            tokens,
+            tokenKind: 'right'
+          });
+          if (!inChangeBlock) {
+            hunkAnchors.push({ unified: aRow });
+            inChangeBlock = true;
+          }
+          uniFrag.appendChild(aRow);
+        }
+      }
+
+      diffUnified.replaceChildren(uniFrag);
+    }
+
+    updateHunkNav();
+  }
+
+  function updateHunkNav() {
+    const total = hunkAnchors.length;
+    prevHunkBtn.disabled = total === 0;
+    nextHunkBtn.disabled = total === 0;
+    statHunkPos.textContent = total === 0 ? '' : `${activeHunkIdx >= 0 ? activeHunkIdx + 1 : 0}/${total} changes`;
+  }
+
+  function jumpToHunk(delta) {
+    if (!hunkAnchors.length) return;
+    document.querySelectorAll('.hunk-active').forEach((el) => el.classList.remove('hunk-active'));
+
+    activeHunkIdx = activeHunkIdx < 0
+      ? (delta > 0 ? 0 : hunkAnchors.length - 1)
+      : (activeHunkIdx + delta + hunkAnchors.length) % hunkAnchors.length;
+
+    const target = hunkAnchors[activeHunkIdx];
+    if (viewMode === 'split') {
+      target.left.classList.add('hunk-active');
+      target.right.classList.add('hunk-active');
+      diffLeft.scrollTop = Math.max(0, target.left.offsetTop - diffLeft.clientHeight / 3);
+      diffRight.scrollTop = diffLeft.scrollTop;
+    } else {
+      target.unified.classList.add('hunk-active');
+      diffUnified.scrollTop = Math.max(0, target.unified.offsetTop - diffUnified.clientHeight / 3);
+    }
+    updateHunkNav();
+  }
+
+  function showDiff() {
+    if (typeof Diff === 'undefined') {
+      showToast('Diff engine failed to load.');
+      return;
+    }
+    inputSection.classList.add('hidden');
+    compareBar.classList.add('hidden');
+    resultSection.classList.remove('hidden');
+    isResultVisible = true;
+    renderDiff();
+  }
+
+  function showInputs() {
+    resultSection.classList.add('hidden');
+    inputSection.classList.remove('hidden');
+    compareBar.classList.remove('hidden');
+    isResultVisible = false;
+  }
+
+  async function copyPatch() {
+    try {
+      if (navigator.clipboard && window.isSecureContext) {
+        await navigator.clipboard.writeText(lastPatchText);
+      } else {
+        const tmp = document.createElement('textarea');
+        tmp.value = lastPatchText;
+        tmp.style.position = 'fixed';
+        tmp.style.opacity = '0';
+        document.body.appendChild(tmp);
+        tmp.select();
+        document.execCommand('copy');
+        document.body.removeChild(tmp);
+      }
+      showToast('Unified patch copied to clipboard!');
+    } catch {
+      showToast('Could not copy to clipboard.');
+    }
+  }
+
+  function downloadPatch() {
+    const blob = new Blob([lastPatchText], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `${(nameRight.value.trim() || 'changes').replace(/[^a-zA-Z0-9._-]/g, '_')}.diff`;
+    document.body.appendChild(a);
+    a.click();
+    document.body.removeChild(a);
+    URL.revokeObjectURL(url);
+    showToast('Downloaded .diff file');
+  }
+
+  function loadSample() {
+    nameLeft.value = 'dev.tfvars.before';
+    nameRight.value = 'dev.tfvars.after';
+    textLeft.value = [
+      'rg = {',
+      '  name     = "app"',
+      '  location = "West Europe"',
+      '}',
+      '',
+      'container_app_environment = {',
+      '  k_0 = { deploy = true, id = "k_0", name = "env1" }',
+      '  k_1 = { deploy = true, id = "k_1", name = "env2" }',
+      '}',
+      '',
+      'log_analytics_workspace_id = "k_1"',
+      'sku_name                   = "P0v3"'
+    ].join('\n');
+
+    textRight.value = [
+      'rg = {',
+      '  name     = "app"',
+      '  location = "East US"',
+      '}',
+      '',
+      'container_app_environment = {',
+      '  k_0 = { deploy = true,  id = "k_0", name = "env1" }',
+      '  k_1 = { deploy = false, id = "k_1", name = "env2" }',
+      '}',
+      '',
+      'log_analytics_workspace_id = "k_0"',
+      'sku_name                   = "B1"',
+      'default_identity_type      = "FirstPartyIdentity"'
+    ].join('\n');
+
+    updateMeta(textLeft, metaLeft);
+    updateMeta(textRight, metaRight);
+    if (isResultVisible) renderDiff();
+    showToast('Sample Terraform diff loaded');
+  }
+
+  // --- Event wiring ---
+
+  textLeft.addEventListener('input', () => updateMeta(textLeft, metaLeft));
+  textRight.addEventListener('input', () => updateMeta(textRight, metaRight));
+
+  fileLeft.addEventListener('change', (e) => loadFile(e.target.files[0], textLeft, nameLeft, metaLeft));
+  fileRight.addEventListener('change', (e) => loadFile(e.target.files[0], textRight, nameRight, metaRight));
+
+  wireDropZone(dropLeft, textLeft, nameLeft, metaLeft);
+  wireDropZone(dropRight, textRight, nameRight, metaRight);
+
+  diffBtn.addEventListener('click', showDiff);
+  editBtn.addEventListener('click', showInputs);
+
+  swapBtn.addEventListener('click', () => {
+    [textLeft.value, textRight.value] = [textRight.value, textLeft.value];
+    [nameLeft.value, nameRight.value] = [nameRight.value, nameLeft.value];
+    updateMeta(textLeft, metaLeft);
+    updateMeta(textRight, metaRight);
+    if (isResultVisible) renderDiff();
+    showToast('Swapped Original and Modified');
+  });
+
+  clearBtn.addEventListener('click', () => {
+    textLeft.value = '';
+    textRight.value = '';
+    nameLeft.value = 'original.txt';
+    nameRight.value = 'modified.txt';
+    fileLeft.value = '';
+    fileRight.value = '';
+    updateMeta(textLeft, metaLeft);
+    updateMeta(textRight, metaRight);
+    showInputs();
+    showToast('Cleared');
+  });
+
+  sampleBtn.addEventListener('click', loadSample);
+
+  viewSplitBtn.addEventListener('click', () => setViewMode('split'));
+  viewUnifiedBtn.addEventListener('click', () => setViewMode('unified'));
+
+  [optWordDiff, optIgnoreWs, optIgnoreCase, optCollapse].forEach((el) => {
+    el.addEventListener('change', () => {
+      if (isResultVisible) renderDiff();
+    });
+  });
+
+  prevHunkBtn.addEventListener('click', () => jumpToHunk(-1));
+  nextHunkBtn.addEventListener('click', () => jumpToHunk(1));
+  copyPatchBtn.addEventListener('click', copyPatch);
+  downloadPatchBtn.addEventListener('click', downloadPatch);
+
+  themeToggle.addEventListener('click', () => {
+    const html = document.documentElement;
+    const isDark = html.getAttribute('data-theme') === 'dark';
+    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
+    themeToggle.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+  });
+
+  // Synchronized scrolling for split view
+  function syncScroll(src, dst) {
+    if (!syncScrollToggle.checked || isSyncing) return;
+    isSyncing = true;
+    dst.scrollTop = src.scrollTop;
+    dst.scrollLeft = src.scrollLeft;
+    requestAnimationFrame(() => { isSyncing = false; });
+  }
+  diffLeft.addEventListener('scroll', () => syncScroll(diffLeft, diffRight));
+  diffRight.addEventListener('scroll', () => syncScroll(diffRight, diffLeft));
+
+  // Keyboard shortcuts
+  document.addEventListener('keydown', (e) => {
+    if ((e.ctrlKey || e.metaKey) && e.key === 'Enter' && !isResultVisible) {
+      e.preventDefault();
+      showDiff();
+    } else if (isResultVisible && document.activeElement.tagName !== 'INPUT') {
+      if (e.key === 'j' || e.key === 'n') jumpToHunk(1);
+      if (e.key === 'k' || e.key === 'p') jumpToHunk(-1);
+    }
+  });
+
+  updateMeta(textLeft, metaLeft);
+  updateMeta(textRight, metaRight);
+})();
