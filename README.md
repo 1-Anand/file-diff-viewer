@@ -1,26 +1,35 @@
 # File Diff Viewer
 
-A fast, private, **Diffchecker-style** browser tool to compare **before vs. after** code, Terraform/YAML/JSON configs, or plain text — **100% client-side with zero external network requests**.
+A fast, private, **Diffchecker-style** browser tool to compare **before vs. after** code, Terraform/YAML/JSON configs, or raw `git diff` patches — **100% client-side with zero external network requests**.
 
 ## 🌐 Live Demo
 
 **Try it now:** [https://1-anand.github.io/file-diff-viewer/](https://1-anand.github.io/file-diff-viewer/)
 
 [![Live Demo](https://img.shields.io/badge/Live%20Demo-GitHub%20Pages-0f766e?style=flat-square)](https://1-anand.github.io/file-diff-viewer/)
+[![CI](https://github.com/1-Anand/file-diff-viewer/actions/workflows/ci.yml/badge.svg)](https://github.com/1-Anand/file-diff-viewer/actions/workflows/ci.yml)
 [![Privacy](https://img.shields.io/badge/Network%20Calls-Zero%20(CSP%20Enforced)-1a7f37?style=flat-square)](#security--privacy)
 
 ---
 
 ## ✨ Features
 
-- **Split & Unified Views** — Compare side-by-side (like Diffchecker) or inline (like `git diff` / GitHub PRs).
+- **3 View Modes** — **Split** (side-by-side like Diffchecker), **Unified** (inline like `git diff`), and **Git Patch** (paste raw multi-file `git diff` / `git show` / `.patch` output directly with per-file `+add` / `-del` badges).
 - **Word-Level Highlighting** — Pinpoints exact changed tokens inside modified lines.
-- **Comparison Options** — Ignore whitespace, ignore case, and collapse unchanged lines (with 3 lines of context).
-- **File Upload & Drag-and-Drop** — Drop local files straight onto either pane (with a 10 MB browser safety limit).
-- **Quick Navigation** — Jump between changes with **Prev / Next** buttons or keyboard shortcuts (`j`/`n` and `k`/`p`).
-- **Export & Share** — Copy unified `.diff` patch to clipboard or download it as a `.diff` file.
-- **Light & Dark Themes** — Clean monospace styling that stays readable for long code reviews.
-- **Productivity Helpers** — Editable filenames, **Swap ⇄**, **Load Sample**, **Edit Inputs** (keeps your text), and `Ctrl/Cmd + Enter` shortcut.
+- **Comparison Options** — Ignore whitespace, ignore case, **Normalize CRLF/LF**, **Trim trailing whitespace**, **Collapse unchanged lines** (3-line context), and **Line Wrap**.
+- **In-Diff Live Search** — Search inside rendered diffs with match count and auto-scroll.
+- **Format & Sort JSON** — Pretty-print and recursively sort JSON keys on either pane before comparing (great for Terraform/ARM/API outputs).
+- **File Upload & Drag-and-Drop** — Drop local files or `.patch`/`.diff` files (10 MB browser safety limit).
+- **Export & Share** — Copy unified `.diff` patch, download `.diff`, or **Export standalone offline `.html` report** (zero JS, strict CSP, print-friendly).
+- **Dark & Light Themes** — Plus editable filenames, **Swap ⇄**, **Load Sample**, **Sample Patch**, and **Edit Inputs** (preserves your text).
+
+### Keyboard Shortcuts
+
+| Shortcut | Action |
+|---|---|
+| `Ctrl` / `Cmd` + `Enter` | Run comparison |
+| `j` or `n` | Jump to next change |
+| `k` or `p` | Jump to previous change |
 
 ---
 
@@ -28,14 +37,16 @@ A fast, private, **Diffchecker-style** browser tool to compare **before vs. afte
 
 Designed to be safe for developers working inside organizations who don't want to paste code into third-party diff websites:
 
-- **100% Client-Side Processing** — All diff computation runs in your browser's memory; nothing is uploaded, logged, or stored.
-- **Zero External CDNs** — No Tailwind CDN, no Google Fonts, no external JS. `jsdiff 5.2.0` is vendored locally in `vendor/diff.min.js`.
-- **Strict Content-Security-Policy (CSP)** — Blocks every outbound network call (`default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'`). You can confirm zero extra requests in your browser DevTools → Network tab.
-- **XSS-Safe Rendering** — Renders all input using `document.createElement()` and `textContent` (never `innerHTML` for user data).
+- **100% Client-Side Processing** — Everything runs in browser memory; nothing is uploaded, logged, or stored.
+- **Zero External CDNs** — No Tailwind CDN, no Google Fonts, no external JS. `jsdiff 5.2.0` is vendored in `vendor/diff.min.js` with SHA-256 integrity verified in CI.
+- **Strict Content-Security-Policy (CSP)** — `default-src 'none'; connect-src 'none'; script-src 'self'; style-src 'self'; form-action 'none'`. Zero outbound calls allowed by the browser itself.
+- **XSS-Safe Rendering** — 100% `document.createElement()` + `textContent` (never `innerHTML` for user input).
 - **No Tracking** — Zero cookies, zero `localStorage`, zero analytics, and `referrer: no-referrer`.
-- **Static & Open Source** — Hosted via GitHub Pages with HTTPS enforced.
+- **Automated CI Gate** — GitHub Actions checks syntax, CSP, zero CDNs, unsafe DOM/network APIs, and the `jsdiff` SHA-256 hash on every PR.
 
-> **Org Policy Tip:** Even with a zero-network browser tool, always follow your company's data-classification policy before pasting production secrets, credentials, or restricted source code into any web page (you can also clone this repo and open `index.html` locally offline).
+See [SECURITY.md](SECURITY.md) for verification steps and disclosure policy, and [CONTRIBUTING.md](CONTRIBUTING.md) for PR guidelines.
+
+> **Org Policy Tip:** Always follow your organization's data-classification policy before pasting restricted credentials or production secrets into any web page. You can also clone this repo and open `index.html` locally offline.
 
 ---
 
@@ -43,23 +54,22 @@ Designed to be safe for developers working inside organizations who don't want t
 
 ```text
 .
-├── index.html          # Semantic markup & strict CSP header
-├── styles.css          # Self-contained light/dark Diffchecker-style CSS
-├── app.js              # Safe DOM diff rendering, shortcuts, & export logic
-├── vendor/
-│   └── diff.min.js     # Vendored jsdiff 5.2.0 (UMD, no CDN required)
+├── .github/workflows/ci.yml  # Static security, CSP, syntax, & SHA-256 CI gate
+├── index.html                # Semantic markup & strict CSP header
+├── styles.css                # Self-contained light/dark Diffchecker-style CSS
+├── app.js                    # Safe DOM diff/patch engine, search, JSON format, & exports
+├── vendor/diff.min.js        # Vendored jsdiff 5.2.0 (UMD, no CDN)
+├── SECURITY.md               # Security architecture & verification guide
+├── CONTRIBUTING.md           # Contribution & security rules
 └── README.md
 ```
 
----
-
 ## 🚀 Run Locally (Offline)
 
-1. Clone or download this repository:
-   ```bash
-   git clone https://github.com/1-Anand/file-diff-viewer.git
-   ```
-2. Open `index.html` directly in any modern browser — no build step, no Node.js, and no internet connection required.
+```bash
+git clone https://github.com/1-Anand/file-diff-viewer.git
+```
+Open `index.html` in any modern browser — no build step, no Node.js, and no internet connection required.
 
 ## License
 
