@@ -168,6 +168,27 @@ body {
   height: 8px;
   border-radius: 50%;
   background: var(--add-text);
+  animation: pulse-dot 2.4s ease-in-out infinite;
+}
+
+@keyframes pulse-dot {
+  0%, 100% { opacity: 1; transform: scale(1); }
+  50% { opacity: 0.45; transform: scale(0.85); }
+}
+
+@keyframes view-enter {
+  from { opacity: 0; transform: translateY(8px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes toast-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.96); }
+  to { opacity: 1; transform: translateY(0) scale(1); }
+}
+
+@keyframes hunk-flash {
+  0% { filter: brightness(1.08); }
+  100% { filter: brightness(1); }
 }
 
 /* Main container */
@@ -404,7 +425,7 @@ kbd {
 }
 
 /* Result section */
-.result-card { overflow: hidden; }
+.result-card { overflow: hidden; animation: view-enter 0.22s ease-out; }
 
 .result-header {
   display: flex;
@@ -552,6 +573,7 @@ kbd {
 
 .hunk-active {
   box-shadow: inset 3px 0 0 var(--hunk-ring);
+  animation: hunk-flash 0.55s ease-out;
 }
 
 .tok-add {
@@ -603,6 +625,7 @@ kbd {
 .patch-card {
   overflow: hidden;
   margin-bottom: 14px;
+  animation: view-enter 0.22s ease-out;
 }
 
 .patch-textarea {
@@ -726,6 +749,15 @@ kbd {
   font-weight: 600;
   box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
   z-index: 50;
+  animation: toast-in 0.2s ease-out;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
 }
 
 /* Responsive */
