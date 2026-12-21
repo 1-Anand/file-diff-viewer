@@ -1,383 +1,165 @@
 <!DOCTYPE html>
-<html lang="en">
+<html lang="en" data-theme="light">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Text Diff Viewer</title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Roboto+Mono:wght@400;500&display=swap" rel="stylesheet">
-    <style>
-        /* Custom styles for the application */
-        body {
-            font-family: 'Inter', sans-serif;
-            background-color: #f0f2f5;
-        }
-        .mono-font {
-            font-family: 'Roboto Mono', monospace;
-            font-size: 0.8rem;
-            line-height: 1.2rem;
-        }
-        textarea {
-            font-family: 'Roboto Mono', monospace;
-            height: 50vh; /* Increased height to better fit window */
-            font-size: 0.8rem;
-            line-height: 1.2rem;
-        }
-        .diff-container pre {
-            margin: 0;
-            white-space: pre-wrap;
-            word-break: break-all;
-            display: inline-block;
-        }
-        .diff-container .line {
-            display: flex;
-            min-height: 24px;
-        }
-        .diff-container .line-num {
-            width: 50px;
-            text-align: right;
-            padding-right: 16px;
-            color: #888;
-            user-select: none;
-            flex-shrink: 0;
-        }
-        .added-line {
-            background-color: #e6ffed;
-        }
-        .added-line .line-num {
-            background-color: #cdffd8;
-        }
-        .removed-line {
-            background-color: #ffeef0;
-        }
-        .removed-line .line-num {
-            background-color: #ffdce0;
-        }
-        /* Custom file input */
-        .custom-file-input input[type="file"] {
-            display: none;
-        }
-        .custom-file-input label {
-            cursor: pointer;
-            display: inline-flex;
-            align-items: center;
-            gap: 8px;
-        }
-        .loader {
-            border: 4px solid #f3f3f3;
-            border-top: 4px solid #3498db;
-            border-radius: 50%;
-            width: 40px;
-            height: 40px;
-            animation: spin 1s linear infinite;
-        }
-        @keyframes spin {
-            0% { transform: rotate(0deg); }
-            100% { transform: rotate(360deg); }
-        }
-    </style>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'none'; font-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none';">
+  <meta name="referrer" content="no-referrer">
+  <title>File Diff Viewer — Private, Local Code &amp; Text Comparison</title>
+  <link rel="stylesheet" href="styles.css">
 </head>
-<body class="text-gray-800">
-
-    <div id="app" class="p-4 md:p-6 lg:p-8">
-        <!-- Header -->
-        <header class="text-center mb-8">
-            <h1 class="text-2xl md:text-3xl font-bold text-gray-900">Text Difference Viewer</h1>
-            <p class="text-sm text-gray-600 mt-2">Compare two text files or snippets to see the changes.</p>
-        </header>
-
-        <!-- Input Section -->
-        <div id="input-section">
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <!-- Original Text Panel -->
-                <div class="bg-white p-4 rounded-lg shadow">
-                    <div class="flex justify-between items-center mb-2">
-                        <h2 class="font-semibold text-base">Original Text</h2>
-                        <div class="custom-file-input">
-                            <label for="file1">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-up-circle" viewBox="0 0 16 16">
-                                    <path fill-rule="evenodd" d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-7.5 3.5a.5.5 0 0 1-1 0V5.707L5.354 7.854a.5.5 0 1 1-.708-.708l3-3a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 5.707V11.5z"/>
-                                </svg>
-                                <span>Open file</span>
-                            </label>
-                            <input type="file" id="file1">
-                        </div>
-                    </div>
-                    <textarea id="text1" class="w-full border rounded-md p-2 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Paste original text here or open a file..."></textarea>
-                </div>
-                <!-- Changed Text Panel -->
-                <div class="bg-white p-4 rounded-lg shadow">
-                    <div class="flex justify-between items-center mb-2">
-                        <h2 class="font-semibold text-base">Changed Text</h2>
-                         <div class="custom-file-input">
-                            <label for="file2">
-                                <svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" fill="currentColor" class="bi bi-arrow-up-circle" viewBox="0 0 16 16">
-                                    <path fill-rule="evenodd" d="M1 8a7 7 0 1 0 14 0A7 7 0 0 0 1 8zm15 0A8 8 0 1 1 0 8a8 8 0 0 1 16 0zm-7.5 3.5a.5.5 0 0 1-1 0V5.707L5.354 7.854a.5.5 0 1 1-.708-.708l3-3a.5.5 0 0 1 .708 0l3 3a.5.5 0 0 1-.708.708L8.5 5.707V11.5z"/>
-                                </svg>
-                                <span>Open file</span>
-                            </label>
-                            <input type="file" id="file2">
-                        </div>
-                    </div>
-                    <textarea id="text2" class="w-full border rounded-md p-2 bg-gray-50 focus:outline-none focus:ring-2 focus:ring-blue-500" placeholder="Paste changed text here or open a file..."></textarea>
-                </div>
-            </div>
-            <!-- Action Button -->
-            <div class="text-center mt-6">
-                <button id="diff-button" class="bg-teal-500 hover:bg-teal-600 text-white font-bold py-3 px-8 rounded-lg shadow-md transition-transform transform hover:scale-105">
-                    Find Difference
-                </button>
-            </div>
+<body>
+  <header class="topbar">
+    <div class="topbar-inner">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">±</div>
+        <div>
+          <h1>File Diff Viewer</h1>
+          <p class="subtitle">Compare before &amp; after code, configs, or text directly in your browser</p>
         </div>
+      </div>
+      <div class="topbar-actions">
+        <span class="privacy-badge" title="Strict Content-Security-Policy with connect-src 'none'. Nothing ever leaves your browser.">
+          <span class="dot" aria-hidden="true"></span>
+          100% Local &bull; Zero Network
+        </span>
+        <button type="button" id="theme-toggle" class="btn btn-ghost" title="Toggle light/dark theme" aria-label="Toggle theme">
+          Dark Mode
+        </button>
+      </div>
+    </div>
+  </header>
 
-        <!-- Result Section -->
-        <div id="result-section" class="hidden bg-white p-4 md:p-6 rounded-lg shadow-lg">
-             <!-- Result Header -->
-            <div class="flex flex-col md:flex-row justify-between items-center border-b pb-4 mb-4">
-                <div class="flex items-center gap-6">
-                    <div id="removals-count" class="text-red-600 font-semibold"></div>
-                    <div id="additions-count" class="text-green-600 font-semibold"></div>
-                </div>
-                <div class="flex items-center gap-4 mt-4 md:mt-0">
-                    <div class="flex items-center">
-                        <input id="sync-scroll-toggle" type="checkbox" checked class="h-4 w-4 rounded border-gray-300 text-teal-600 focus:ring-teal-500">
-                        <label for="sync-scroll-toggle" class="ml-2 block text-sm text-gray-900">Sync Scroll</label>
-                    </div>
-                    <button id="copy-button" class="bg-gray-200 hover:bg-gray-300 text-gray-800 font-semibold py-2 px-4 rounded-md text-sm">Copy</button>
-                    <button id="clear-button" class="bg-blue-500 hover:bg-blue-600 text-white font-semibold py-2 px-4 rounded-md text-sm">New Diff</button>
-                </div>
-            </div>
-             <!-- Diff View -->
-            <div class="grid grid-cols-1 md:grid-cols-2 gap-x-4 mono-font diff-container">
-                <div id="left-diff" class="border rounded-md overflow-auto h-[65vh]"></div>
-                <div id="right-diff" class="border rounded-md overflow-auto h-[65vh] mt-4 md:mt-0"></div>
-            </div>
-            <div id="loading-spinner" class="hidden justify-center items-center py-10">
-                <div class="loader"></div>
-            </div>
+  <main class="container">
+    <!-- Controls Toolbar -->
+    <section class="toolbar card" aria-label="Diff options">
+      <div class="toolbar-group">
+        <div class="segmented" role="group" aria-label="View mode">
+          <button type="button" class="seg-btn active" data-view="split" id="view-split">Split</button>
+          <button type="button" class="seg-btn" data-view="unified" id="view-unified">Unified</button>
         </div>
+        <label class="toggle">
+          <input type="checkbox" id="opt-word-diff" checked>
+          <span>Word highlight</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="opt-ignore-ws">
+          <span>Ignore whitespace</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="opt-ignore-case">
+          <span>Ignore case</span>
+        </label>
+        <label class="toggle">
+          <input type="checkbox" id="opt-collapse">
+          <span>Collapse unchanged</span>
+        </label>
+      </div>
+      <div class="toolbar-group">
+        <button type="button" id="sample-btn" class="btn btn-ghost">Load Sample</button>
+        <button type="button" id="swap-btn" class="btn btn-ghost" title="Swap original and modified">Swap ⇄</button>
+        <button type="button" id="clear-btn" class="btn btn-ghost">Clear</button>
+      </div>
+    </section>
 
-        <!-- Alert Message -->
-        <div id="alert-box" class="hidden fixed top-5 right-5 bg-red-500 text-white py-2 px-4 rounded-lg shadow-lg animate-pulse">
-            <span id="alert-message"></span>
+    <!-- Input Section -->
+    <section id="input-section" class="input-grid">
+      <div class="panel card" id="drop-left">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="pill pill-old">Original</span>
+            <input type="text" id="name-left" class="filename-input" value="original.txt" aria-label="Original filename">
+          </div>
+          <label class="btn btn-sm btn-outline" for="file-left">Open file</label>
+          <input type="file" id="file-left" class="sr-only">
         </div>
+        <textarea id="text-left" spellcheck="false" placeholder="Paste original code/text here, or drag &amp; drop a file..."></textarea>
+        <div class="panel-footer">
+          <span id="meta-left">0 lines &bull; 0 chars</span>
+          <span class="drop-hint">Drag &amp; drop supported</span>
+        </div>
+      </div>
+
+      <div class="panel card" id="drop-right">
+        <div class="panel-header">
+          <div class="panel-title">
+            <span class="pill pill-new">Modified</span>
+            <input type="text" id="name-right" class="filename-input" value="modified.txt" aria-label="Modified filename">
+          </div>
+          <label class="btn btn-sm btn-outline" for="file-right">Open file</label>
+          <input type="file" id="file-right" class="sr-only">
+        </div>
+        <textarea id="text-right" spellcheck="false" placeholder="Paste modified code/text here, or drag &amp; drop a file..."></textarea>
+        <div class="panel-footer">
+          <span id="meta-right">0 lines &bull; 0 chars</span>
+          <span class="drop-hint">Drag &amp; drop supported</span>
+        </div>
+      </div>
+    </section>
+
+    <div id="compare-bar" class="compare-bar">
+      <button type="button" id="diff-btn" class="btn btn-primary btn-lg">
+        Find Difference
+      </button>
+      <span class="shortcut-hint">Tip: Press <kbd>Ctrl</kbd>+<kbd>Enter</kbd> to compare</span>
     </div>
 
-    <script src="https://cdnjs.cloudflare.com/ajax/libs/jsdiff/5.1.0/diff.min.js"></script>
-    <script>
-        document.addEventListener('DOMContentLoaded', () => {
-            // DOM Elements
-            const text1Input = document.getElementById('text1');
-            const text2Input = document.getElementById('text2');
-            const file1Input = document.getElementById('file1');
-            const file2Input = document.getElementById('file2');
-            const diffButton = document.getElementById('diff-button');
-            const clearButton = document.getElementById('clear-button');
-            const copyButton = document.getElementById('copy-button');
+    <!-- Result Section -->
+    <section id="result-section" class="card result-card hidden" aria-live="polite">
+      <div class="result-header">
+        <div class="stats">
+          <span id="stat-removed" class="stat stat-del">-0</span>
+          <span id="stat-added" class="stat stat-add">+0</span>
+          <span id="stat-modified" class="stat stat-mod">0 modified</span>
+          <span id="stat-unchanged" class="stat stat-same">0 unchanged</span>
+          <span id="stat-hunk-pos" class="stat stat-pos"></span>
+        </div>
+        <div class="result-actions">
+          <button type="button" id="prev-hunk-btn" class="btn btn-sm btn-ghost" title="Previous change (k / p)">↑ Prev</button>
+          <button type="button" id="next-hunk-btn" class="btn btn-sm btn-ghost" title="Next change (j / n)">↓ Next</button>
+          <label class="toggle toggle-compact">
+            <input type="checkbox" id="sync-scroll-toggle" checked>
+            <span>Sync scroll</span>
+          </label>
+          <button type="button" id="copy-patch-btn" class="btn btn-sm btn-outline">Copy Patch</button>
+          <button type="button" id="download-patch-btn" class="btn btn-sm btn-outline">Download .diff</button>
+          <button type="button" id="edit-btn" class="btn btn-sm btn-primary">Edit Inputs</button>
+        </div>
+      </div>
 
-            const inputSection = document.getElementById('input-section');
-            const resultSection = document.getElementById('result-section');
-            const leftDiffPanel = document.getElementById('left-diff');
-            const rightDiffPanel = document.getElementById('right-diff');
-            const removalsCountEl = document.getElementById('removals-count');
-            const additionsCountEl = document.getElementById('additions-count');
-            const loadingSpinner = document.getElementById('loading-spinner');
-            const alertBox = document.getElementById('alert-box');
-            const alertMessage = document.getElementById('alert-message');
-            const syncScrollToggle = document.getElementById('sync-scroll-toggle');
-            
-            let isSyncing = false; // Flag to prevent scroll event loops
+      <div id="identical-banner" class="identical-banner hidden">
+        The two inputs are identical under the current comparison options.
+      </div>
 
-            // --- Event Listeners ---
+      <div id="split-view" class="diff-split">
+        <div class="diff-pane" id="pane-left">
+          <div class="pane-header" id="header-left">original.txt</div>
+          <div class="diff-lines" id="diff-left"></div>
+        </div>
+        <div class="diff-pane" id="pane-right">
+          <div class="pane-header" id="header-right">modified.txt</div>
+          <div class="diff-lines" id="diff-right"></div>
+        </div>
+      </div>
 
-            // Handle file input changes
-            file1Input.addEventListener('change', (e) => handleFileUpload(e, text1Input));
-            file2Input.addEventListener('change', (e) => handleFileUpload(e, text2Input));
+      <div id="unified-view" class="diff-unified hidden">
+        <div class="pane-header" id="header-unified">Unified Diff</div>
+        <div class="diff-lines" id="diff-unified"></div>
+      </div>
+    </section>
+  </main>
 
-            // Handle "Find Difference" button click
-            diffButton.addEventListener('click', generateDiff);
+  <footer class="footer">
+    <p>
+      Runs 100% client-side with vendored <code>jsdiff 5.2.0</code>, no external CDNs, no cookies, no analytics, and strict CSP (<code>connect-src 'none'</code>).
+      Safe for reviewing Terraform plans, configs, and code diffs locally.
+      &bull; <a href="https://github.com/1-Anand/file-diff-viewer" rel="noopener noreferrer" target="_blank">Source on GitHub</a>
+    </p>
+  </footer>
 
-            // Handle "New Diff" (Clear) button click
-            clearButton.addEventListener('click', () => {
-                resultSection.classList.add('hidden');
-                inputSection.classList.remove('hidden');
-                text1Input.value = '';
-                text2Input.value = '';
-            });
-            
-            // Handle "Copy" button click
-            copyButton.addEventListener('click', copyDiffToClipboard);
-            
-            // Handle synchronized scrolling
-            leftDiffPanel.addEventListener('scroll', () => {
-                if (syncScrollToggle.checked && !isSyncing) {
-                    isSyncing = true;
-                    rightDiffPanel.scrollTop = leftDiffPanel.scrollTop;
-                    rightDiffPanel.scrollLeft = leftDiffPanel.scrollLeft;
-                    isSyncing = false;
-                }
-            });
-            
-            rightDiffPanel.addEventListener('scroll', () => {
-                if (syncScrollToggle.checked && !isSyncing) {
-                    isSyncing = true;
-                    leftDiffPanel.scrollTop = rightDiffPanel.scrollTop;
-                    leftDiffPanel.scrollLeft = rightDiffPanel.scrollLeft;
-                    isSyncing = false;
-                }
-            });
+  <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
 
-
-            // --- Functions ---
-
-            /**
-             * Reads a file and populates a textarea with its content.
-             * @param {Event} event - The file input change event.
-             * @param {HTMLTextAreaElement} textArea - The textarea to populate.
-             */
-            function handleFileUpload(event, textArea) {
-                const file = event.target.files[0];
-                if (!file) return;
-
-                const reader = new FileReader();
-                reader.onload = (e) => {
-                    textArea.value = e.target.result;
-                };
-                reader.onerror = () => {
-                    showAlert("Error reading file.");
-                };
-                reader.readAsText(file);
-            }
-            
-            /**
-             * Shows a custom alert message.
-             * @param {string} message - The message to display.
-             */
-            function showAlert(message) {
-                alertMessage.textContent = message;
-                alertBox.classList.remove('hidden');
-                setTimeout(() => {
-                    alertBox.classList.add('hidden');
-                }, 3000);
-            }
-
-            /**
-             * Escapes HTML special characters to prevent XSS.
-             * @param {string} str - The string to escape.
-             * @returns {string} The escaped string.
-             */
-            function escapeHtml(str) {
-                return str
-                    .replace(/&/g, "&amp;")
-                    .replace(/</g, "&lt;")
-                    .replace(/>/g, "&gt;")
-                    .replace(/"/g, "&quot;")
-                    .replace(/'/g, "&#039;");
-            }
-
-            /**
-             * Generates and displays the text difference.
-             */
-            function generateDiff() {
-                const text1 = text1Input.value;
-                const text2 = text2Input.value;
-
-                inputSection.classList.add('hidden');
-                resultSection.classList.remove('hidden');
-                leftDiffPanel.innerHTML = '';
-                rightDiffPanel.innerHTML = '';
-                loadingSpinner.style.display = 'flex';
-
-
-                // Using setTimeout to allow the UI to update and show the spinner
-                setTimeout(() => {
-                    const diff = Diff.diffLines(text1, text2);
-                    
-                    let leftHtml = '';
-                    let rightHtml = '';
-                    let leftLineNum = 1;
-                    let rightLineNum = 1;
-                    let additions = 0;
-                    let removals = 0;
-
-                    diff.forEach(part => {
-                        const lines = part.value.split('\n');
-                        if (lines[lines.length - 1] === '') {
-                            lines.pop();
-                        }
-
-                        if (part.added) {
-                            additions += lines.length;
-                            lines.forEach(line => {
-                                leftHtml += `<div class="line"><span class="line-num"></span></div>`;
-                                rightHtml += `<div class="line added-line"><span class="line-num">${rightLineNum++}</span><pre>+ ${escapeHtml(line)}</pre></div>`;
-                            });
-                        } else if (part.removed) {
-                            removals += lines.length;
-                            lines.forEach(line => {
-                                leftHtml += `<div class="line removed-line"><span class="line-num">${leftLineNum++}</span><pre>- ${escapeHtml(line)}</pre></div>`;
-                                rightHtml += `<div class="line"><span class="line-num"></span></div>`;
-                            });
-                        } else {
-                             lines.forEach(line => {
-                                leftHtml += `<div class="line"><span class="line-num">${leftLineNum++}</span><pre>  ${escapeHtml(line)}</pre></div>`;
-                                rightHtml += `<div class="line"><span class="line-num">${rightLineNum++}</span><pre>  ${escapeHtml(line)}</pre></div>`;
-                            });
-                        }
-                    });
-
-                    loadingSpinner.style.display = 'none';
-                    leftDiffPanel.innerHTML = leftHtml;
-                    rightDiffPanel.innerHTML = rightHtml;
-                    removalsCountEl.textContent = `${removals} Removals`;
-                    additionsCountEl.textContent = `${additions} Additions`;
-
-                }, 50); 
-            }
-
-            /**
-             * Copies the generated diff to the clipboard in a plain text format.
-             */
-            function copyDiffToClipboard() {
-                const text1 = text1Input.value;
-                const text2 = text2Input.value;
-                
-                const diff = Diff.diffLines(text1, text2);
-                let diffText = '';
-
-                diff.forEach(part => {
-                    const lines = part.value.split('\n');
-                    if (lines[lines.length - 1] === '') {
-                        lines.pop();
-                    }
-                    
-                    lines.forEach(line => {
-                        if (part.added) {
-                            diffText += `+ ${line}\n`;
-                        } else if (part.removed) {
-                            diffText += `- ${line}\n`;
-                        } else {
-                            diffText += `  ${line}\n`;
-                        }
-                    });
-                });
-
-                const textArea = document.createElement("textarea");
-                textArea.value = diffText;
-                textArea.style.position = "fixed"; 
-                document.body.appendChild(textArea);
-                textArea.focus();
-                textArea.select();
-                try {
-                    document.execCommand('copy');
-                    showAlert('Diff copied to clipboard!');
-                } catch (err) {
-                    showAlert('Failed to copy diff.');
-                }
-                document.body.removeChild(textArea);
-            }
-        });
-    </script>
+  <script src="vendor/diff.min.js"></script>
+  <script src="app.js"></script>
 </body>
 </html>
-
