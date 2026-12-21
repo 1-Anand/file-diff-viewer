@@ -960,11 +960,21 @@
 
   diffSearch.addEventListener('input', applySearchHighlight);
 
+  function applyTheme(theme) {
+    document.documentElement.setAttribute('data-theme', theme);
+    themeToggle.textContent = theme === 'dark' ? '☀ Light Mode' : '☾ Dark Mode';
+  }
+
+  // Respect OS theme without storing anything in localStorage/cookies
+  if (window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches) {
+    applyTheme('dark');
+  } else {
+    applyTheme('light');
+  }
+
   themeToggle.addEventListener('click', () => {
-    const html = document.documentElement;
-    const isDark = html.getAttribute('data-theme') === 'dark';
-    html.setAttribute('data-theme', isDark ? 'light' : 'dark');
-    themeToggle.textContent = isDark ? 'Dark Mode' : 'Light Mode';
+    const isDark = document.documentElement.getAttribute('data-theme') === 'dark';
+    applyTheme(isDark ? 'light' : 'dark');
   });
 
   // Synchronized scrolling for split view

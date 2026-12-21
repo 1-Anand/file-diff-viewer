@@ -70,6 +70,11 @@ html, body {
   font-family: var(--sans);
   line-height: 1.45;
   min-height: 100vh;
+  transition: background-color 0.22s ease, color 0.22s ease;
+}
+
+.topbar, .card, .panel-header, .panel-footer, .result-header, .pane-header, .diff-lines, .panel textarea, .patch-textarea {
+  transition: background-color 0.22s ease, border-color 0.22s ease, color 0.22s ease;
 }
 
 body {
